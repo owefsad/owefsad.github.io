@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b0a" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.svg">
+  <link rel="mask-icon" href="/images/favicon.svg" color="#f6f7f4">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"owefsad.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":260,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":false,"height":500},"language":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":"utterances","storage":true,"lazyload":false,"nav":null,"activeClass":"utterances"},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="Nest是一台在靶机中找线索，根据线索找下一步线索的机器，像极了密室逃脱，不需要CVE即可完成。机器通过smb匿名共享访问获取初始用户，通过初始用户获取VB项目和user的账号密码，解密之后 拿到明文，通过隐写术获得”HQK Reporting Service V1.2“服务的debug权限，根据HqkLdap.exe了解到下一步的方向，找到Administrator用户的密钥，利用HqkLdap">
+<meta property="og:type" content="article">
+<meta property="og:title" content="HTB Windows Nest">
+<meta property="og:url" content="https://owefsad.github.io/HTB-Windows-Nest.html">
+<meta property="og:site_name" content="owefsad">
+<meta property="og:description" content="Nest是一台在靶机中找线索，根据线索找下一步线索的机器，像极了密室逃脱，不需要CVE即可完成。机器通过smb匿名共享访问获取初始用户，通过初始用户获取VB项目和user的账号密码，解密之后 拿到明文，通过隐写术获得”HQK Reporting Service V1.2“服务的debug权限，根据HqkLdap.exe了解到下一步的方向，找到Administrator用户的密钥，利用HqkLdap">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://owefsad.github.io/HTB-Windows-Nest/infocard.png">
+<meta property="article:published_time" content="2020-02-22T16:48:51.000Z">
+<meta property="article:modified_time" content="2026-09-21T15:10:32.937Z">
+<meta property="article:author" content="owefsad">
+<meta property="article:tag" content="smb">
+<meta property="article:tag" content="custom decrypt">
+<meta property="article:tag" content="stage">
+<meta property="article:tag" content="NTFS交换数据流隐写">
+<meta property="article:tag" content="HQK Reporting Service V1.2">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://owefsad.github.io/HTB-Windows-Nest/infocard.png">
+
+
+<link rel="canonical" href="https://owefsad.github.io/HTB-Windows-Nest.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://owefsad.github.io/HTB-Windows-Nest.html","path":"HTB-Windows-Nest.html","title":"HTB Windows Nest"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>HTB Windows Nest | owefsad</title>
+  
+
+  <script src="/js/third-party/analytics/baidu-analytics.js" defer></script>
+  <script async src="https://hm.baidu.com/hm.js?2a72b138b6ef81ae123fcd18e91fa843"></script>
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+
+
+  
+
+
+
+
+<script class="theme-init">
+  (function () {
+    try {
+      var mode = localStorage.getItem('site-theme');
+      if (!mode) {
+        mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', mode);
+      document.documentElement.style.colorScheme = mode;
+    } catch (e) {}
+  })();
+</script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">owefsad</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">应用安全研究笔记</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section">首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section">归档</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section">分类</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section">标签</a></li><li class="menu-item menu-item-about"><a href="/resume/" rel="section">关于</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BF%A1%E6%81%AF%E6%94%B6%E9%9B%86"><span class="nav-number">1.</span> <span class="nav-text">信息收集</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#SMB%E5%8C%BF%E5%90%8D%E5%85%B1%E4%BA%AB"><span class="nav-number">1.0.1.</span> <span class="nav-text">SMB匿名共享</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#User-TempUser"><span class="nav-number">1.0.2.</span> <span class="nav-text">User: TempUser</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#user-C-smith"><span class="nav-number">1.0.3.</span> <span class="nav-text">user: C.smith</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#HQK-Report-Service"><span class="nav-number">1.0.4.</span> <span class="nav-text">HQK Report Service</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#NTFS%E4%BA%A4%E6%8D%A2%E6%95%B0%E6%8D%AE%E6%B5%81%E9%9A%90%E5%86%99"><span class="nav-number">1.0.4.1.</span> <span class="nav-text">NTFS交换数据流隐写</span></a></li></ol></li><li class="nav-item nav-level-4"><a class="nav-link" href="#root"><span class="nav-number">1.0.5.</span> <span class="nav-text">root</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%9F%A5%E7%9C%8Bconfig%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6"><span class="nav-number">1.1.</span> <span class="nav-text">查看config配置文件</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="owefsad"
+      src="/uploads/avatar.svg">
+  <p class="site-author-name" itemprop="name">owefsad</p>
+  <div class="site-description" itemprop="description">分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">7</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">177</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/owefsad" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;owefsad" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1547147759@gmail.com" title="E-Mail → mailto:1547147759@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/HTB-Windows-Nest.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/uploads/avatar.svg">
+      <meta itemprop="name" content="owefsad">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="owefsad">
+      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="HTB Windows Nest | owefsad">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          HTB Windows Nest
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2020-02-23 00:48:51" itemprop="dateCreated datePublished" datetime="2020-02-23T00:48:51+08:00">2020-02-23</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/CTF/" itemprop="url" rel="index"><span itemprop="name">CTF</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p><img src="/HTB-Windows-Nest/infocard.png" alt="infocard"><br>Nest是一台在靶机中找线索，根据线索找下一步线索的机器，像极了密室逃脱，不需要CVE即可完成。<br>机器通过smb匿名共享访问获取初始用户，通过初始用户获取VB项目和user的账号密码，解密之后 拿到明文，通过隐写术获得”HQK Reporting Service V1.2“服务的debug权限，根据<code>HqkLdap.exe</code>了解到下一步的方向，找到Administrator用户的密钥，利用<code>HqkLdap.exe</code>中的解密算法获得Administrator的用户密码，拿到root.txt。</p>
+<p>机器中比较有趣的点在于使用NTFS Stream进行隐写。</p>
+<span id="more"></span>
+
+<h2 id="信息收集"><a href="#信息收集" class="headerlink" title="信息收集"></a>信息收集</h2><p><strong>端口扫描</strong></p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># Nmap 7.70 scan initiated Mon Jan 27 08:41:07 2020 as: nmap -Pn -sC -sV --script vuln -p445,4386 -oA Nest/scan/Nest-vuln 10.10.10.178</span></span><br><span class="line">Nmap scan report <span class="keyword">for</span> localhost (10.10.10.178)</span><br><span class="line">Host is up (0.26s latency).</span><br><span class="line"></span><br><span class="line">PORT     STATE SERVICE       VERSION</span><br><span class="line">445/tcp  open  microsoft-ds?</span><br><span class="line">4386/tcp open  unknown</span><br><span class="line">| fingerprint-strings:</span><br><span class="line">|   DNSStatusRequestTCP, DNSVersionBindReqTCP, Kerberos, LANDesk-RC, LDAPBindReq, LDAPSearchReq, LPDString, NCP, NULL, RPCCheck, SMBProgNeg, SSLSessionReq, TLSSessionReq, TerminalServer, X11Probe:</span><br><span class="line">|     Reporting Service V1.2</span><br><span class="line">|   FourOhFourRequest, GenericLines, GetRequest, HTTPOptions, RTSPRequest, SIPOptions:</span><br><span class="line">|     Reporting Service V1.2</span><br><span class="line">|     Unrecognised <span class="built_in">command</span></span><br><span class="line">|   Help:</span><br><span class="line">|     Reporting Service V1.2</span><br><span class="line">|     This service allows <span class="built_in">users</span> to run queries against databases using the legacy HQK format</span><br><span class="line">|     AVAILABLE COMMANDS ---</span><br><span class="line">|     LIST</span><br><span class="line">|     SETDIR &lt;Directory_Name&gt;</span><br><span class="line">|     RUNQUERY &lt;Query_ID&gt;</span><br><span class="line">|     DEBUG &lt;Password&gt;</span><br><span class="line">|_    HELP &lt;Command&gt;</span><br><span class="line">1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :</span><br><span class="line">SF-Port4386-TCP:V=7.70%I=7%D=1/27%Time=5E2E31B4%P=x86_64-apple-darwin17.3.</span><br><span class="line">SF:0%r(NULL,21,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(Gene</span><br><span class="line">SF:ricLines,3A,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;\r\nUnrec</span></span><br><span class="line"><span class="string">SF:ognised\x20command\r\n&gt;&quot;</span>)%r(GetRequest,3A,<span class="string">&quot;\r\nHQK\x20Reporting\x20Serv</span></span><br><span class="line"><span class="string">SF:ice\x20V1\.2\r\n\r\n&gt;\r\nUnrecognised\x20command\r\n&gt;&quot;</span>)%r(HTTPOptions,3</span><br><span class="line">SF:A,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;\r\nUnrecognised\x2</span></span><br><span class="line"><span class="string">SF:0command\r\n&gt;&quot;</span>)%r(RTSPRequest,3A,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1</span></span><br><span class="line"><span class="string">SF:\.2\r\n\r\n&gt;\r\nUnrecognised\x20command\r\n&gt;&quot;</span>)%r(RPCCheck,21,<span class="string">&quot;\r\nHQK\x</span></span><br><span class="line"><span class="string">SF:20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(DNSVersionBindReqTCP,21,<span class="string">&quot;\</span></span><br><span class="line"><span class="string">SF:r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(DNSStatusRequestTC</span><br><span class="line">SF:P,21,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(Help,F2,<span class="string">&quot;\r</span></span><br><span class="line"><span class="string">SF:\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;\r\nThis\x20service\x20a</span></span><br><span class="line"><span class="string">SF:llows\x20users\x20to\x20run\x20queries\x20against\x20databases\x20using</span></span><br><span class="line"><span class="string">SF:\x20the\x20legacy\x20HQK\x20format\r\n\r\n---\x20AVAILABLE\x20COMMANDS\</span></span><br><span class="line"><span class="string">SF:x20---\r\n\r\nLIST\r\nSETDIR\x20&lt;Directory_Name&gt;\r\nRUNQUERY\x20&lt;Query_</span></span><br><span class="line"><span class="string">SF:ID&gt;\r\nDEBUG\x20&lt;Password&gt;\r\nHELP\x20&lt;Command&gt;\r\n&gt;&quot;</span>)%r(SSLSessionReq,</span><br><span class="line">SF:21,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(TLSSessionReq</span><br><span class="line">SF:,21,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(Kerberos,21,</span><br><span class="line">SF:<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(SMBProgNeg,21,<span class="string">&quot;\</span></span><br><span class="line"><span class="string">SF:r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(X11Probe,21,<span class="string">&quot;\r\nH</span></span><br><span class="line"><span class="string">SF:QK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(FourOhFourRequest,3A,<span class="string">&quot;</span></span><br><span class="line"><span class="string">SF:\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n\r\n&gt;\r\nUnrecognised\x20co</span></span><br><span class="line"><span class="string">SF:mmand\r\n&gt;&quot;</span>)%r(LPDString,21,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r</span></span><br><span class="line"><span class="string">SF:\n\r\n&gt;&quot;</span>)%r(LDAPSearchReq,21,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\</span></span><br><span class="line"><span class="string">SF:r\n\r\n&gt;&quot;</span>)%r(LDAPBindReq,21,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r</span></span><br><span class="line"><span class="string">SF:\n\r\n&gt;&quot;</span>)%r(SIPOptions,3A,<span class="string">&quot;\r\nHQK\x20Reporting\x20Service\x20V1\.2\r\n</span></span><br><span class="line"><span class="string">SF:\r\n&gt;\r\nUnrecognised\x20command\r\n&gt;&quot;</span>)%r(LANDesk-RC,21,<span class="string">&quot;\r\nHQK\x20Rep</span></span><br><span class="line"><span class="string">SF:orting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(TerminalServer,21,<span class="string">&quot;\r\nHQK\x20R</span></span><br><span class="line"><span class="string">SF:eporting\x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>)%r(NCP,21,<span class="string">&quot;\r\nHQK\x20Reporting\</span></span><br><span class="line"><span class="string">SF:x20Service\x20V1\.2\r\n\r\n&gt;&quot;</span>);</span><br><span class="line"></span><br><span class="line">Host script results:</span><br><span class="line">|_samba-vuln-cve-2012-1182: Could not negotiate a connection:SMB: ERROR: Server disconnected the connection</span><br><span class="line">|_smb-vuln-ms10-054: <span class="literal">false</span></span><br><span class="line">|_smb-vuln-ms10-061: Could not negotiate a connection:SMB: Failed to receive bytes after 5 attempts: TIMEOUT</span><br><span class="line"></span><br><span class="line">Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .</span><br><span class="line"><span class="comment"># Nmap done at Mon Jan 27 08:45:06 2020 -- 1 IP address (1 host up) scanned in 239.92 seconds</span></span><br></pre></td></tr></table></figure>
+<p>445端口，SMB服务<br>4386端口，HQK Reporting Service V1.2服务（人工确认）</p>
+<h4 id="SMB匿名共享"><a href="#SMB匿名共享" class="headerlink" title="SMB匿名共享"></a>SMB匿名共享</h4><figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">$ smbmap.py -u guest -H 10.10.10.178</span><br><span class="line">[+] Finding open SMB ports....</span><br><span class="line">[+] User SMB session established on 10.10.10.178...</span><br><span class="line">[+] IP: 10.10.10.178:445	Name: bogon</span><br><span class="line">	Disk                                                  	Permissions	Comment</span><br><span class="line">	----                                                  	-----------	-------</span><br><span class="line">	ADMIN$                                            	NO ACCESS	Remote Admin</span><br><span class="line">	C$                                                	NO ACCESS	Default share</span><br><span class="line">	Data                                              	READ ONLY</span><br><span class="line">	IPC$                                              	NO ACCESS	Remote IPC</span><br><span class="line">	Secure$                                           	NO ACCESS</span><br><span class="line">	Users                                             	READ ONLY</span><br></pre></td></tr></table></figure>
+
+<p>使用smbclient查看Data和Users目录：<code>smbclient.py guest@10.10.10.178</code>或 <code>smbclient -U guest //10.10.10.178/Data</code></p>
+<p>从Data&#x2F;Share&#x2F;Template&#x2F;HR目录中找到”Welcome Email.txt”文件，内容如下；</p>
+<figure class="highlight livecodeserver"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">We would like <span class="built_in">to</span> extend <span class="keyword">a</span> warm welcome <span class="built_in">to</span> our newest member <span class="keyword">of</span> staff, &lt;FIRSTNAME&gt; &lt;SURNAME&gt;</span><br><span class="line"></span><br><span class="line">You will find your home <span class="built_in">folder</span> <span class="keyword">in</span> <span class="keyword">the</span> following location:</span><br><span class="line">\\HTB-NEST\Users\&lt;USERNAME&gt;</span><br><span class="line"></span><br><span class="line">If you have <span class="keyword">any</span> issues accessing specific services <span class="keyword">or</span> workstations, please inform <span class="keyword">the</span></span><br><span class="line">IT department <span class="keyword">and</span> use <span class="keyword">the</span> credentials below <span class="keyword">until</span> all systems have been <span class="built_in">set</span> up <span class="keyword">for</span> you.</span><br><span class="line"></span><br><span class="line">Username: TempUser</span><br><span class="line">Password: welcome2019</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">Thank you</span><br><span class="line">HR</span><br></pre></td></tr></table></figure>
+<p>未发现其他敏感数据</p>
+<h4 id="User-TempUser"><a href="#User-TempUser" class="headerlink" title="User: TempUser"></a>User: TempUser</h4><p>使用TempUser访问smb共享，从”Data\IT\Configs\RU Scanner”目录中找到c.smith的加密密钥</p>
+<figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">&lt;?xml version=<span class="string">&quot;1.0&quot;</span>?&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">ConfigFile</span> <span class="attr">xmlns:xsi</span>=<span class="string">&quot;http://www.w3.org/2001/XMLSchema-instance&quot;</span> <span class="attr">xmlns:xsd</span>=<span class="string">&quot;http://www.w3.org/2001/XMLSchema&quot;</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">Port</span>&gt;</span>389<span class="tag">&lt;/<span class="name">Port</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">Username</span>&gt;</span>c.smith<span class="tag">&lt;/<span class="name">Username</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">Password</span>&gt;</span>fTEzAfYDoz1YzkqhQkH6GQFYKp1XY5hm7bjOP86yYxE=<span class="tag">&lt;/<span class="name">Password</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">ConfigFile</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>在“Data\IT\Configs\NotepadPlusPlus\config.xml”中找到最近打开的文件：</p>
+<figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">History</span> <span class="attr">nbMaxFile</span>=<span class="string">&quot;15&quot;</span> <span class="attr">inSubMenu</span>=<span class="string">&quot;no&quot;</span> <span class="attr">customLength</span>=<span class="string">&quot;-1&quot;</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">File</span> <span class="attr">filename</span>=<span class="string">&quot;C:\windows\System32\drivers\etc\hosts&quot;</span> /&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">File</span> <span class="attr">filename</span>=<span class="string">&quot;\\HTB-NEST\Secure$\IT\Carl\Temp.txt&quot;</span> /&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">File</span> <span class="attr">filename</span>=<span class="string">&quot;C:\Users\C.Smith\Desktop\todo.txt&quot;</span> /&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">History</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>尝试访问共享文件夹“\HTB-NEST\Secure$”、“\HTB-NEST\Secure$\IT”、“\HTB-NEST\Secure$\IT\Carl”，最终，成功访问“\HTB-NEST\Secure$\IT\Carl”目录并找到一份VB Project的项目代码。<br>使用smbget下载目录内所有内容：</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">$ smbget -R smb://TempUser:welcome2019@10.10.10.178/Secure$/IT/Carl/</span><br></pre></td></tr></table></figure>
+
+<h4 id="user-C-smith"><a href="#user-C-smith" class="headerlink" title="user: C.smith"></a>user: C.smith</h4><p>阅读项目源码后，发现项目读取RU_Config.xml文件并对其中的密码进行解密，于是，提取解密代码并使用<a target="_blank" rel="noopener" href="https://dotnetfiddle.net/">在线代码运行工具</a>解密，拿到明文密码：<code>xRxRxPANCAK3SxRxRx</code></p>
+<p><strong>解密代码</strong></p>
+<figure class="highlight vb"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">Imports</span> System</span><br><span class="line"><span class="keyword">imports</span> System.IO</span><br><span class="line"></span><br><span class="line"><span class="keyword">Imports</span> System.<span class="keyword">Text</span></span><br><span class="line"><span class="keyword">Imports</span> System.Security.Cryptography</span><br><span class="line"><span class="keyword">Public</span> <span class="keyword">Class</span> Utils</span><br><span class="line"></span><br><span class="line">    <span class="keyword">Public</span> <span class="keyword">Shared</span> <span class="keyword">Function</span> GetLogFilePath() <span class="keyword">As</span> <span class="type">String</span></span><br><span class="line">        <span class="keyword">Return</span> IO.Path.Combine(Environment.CurrentDirectory, <span class="string">&quot;Log.txt&quot;</span>)</span><br><span class="line">    <span class="keyword">End</span> <span class="keyword">Function</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    <span class="keyword">Public</span> <span class="keyword">Shared</span> <span class="keyword">Function</span> DecryptString(EncryptedString <span class="keyword">As</span> <span class="type">String</span>) <span class="keyword">As</span> <span class="type">String</span></span><br><span class="line">        <span class="keyword">If</span> <span class="type">String</span>.IsNullOrEmpty(EncryptedString) <span class="keyword">Then</span></span><br><span class="line">            <span class="keyword">Return</span> <span class="type">String</span>.Empty</span><br><span class="line">        <span class="keyword">Else</span></span><br><span class="line">            <span class="keyword">Return</span> Decrypt(EncryptedString, <span class="string">&quot;N3st22&quot;</span>, <span class="string">&quot;88552299&quot;</span>, <span class="number">2</span>, <span class="string">&quot;464R5DFA5DL6LE28&quot;</span>, <span class="number">256</span>)</span><br><span class="line">        <span class="keyword">End</span> <span class="keyword">If</span></span><br><span class="line">    <span class="keyword">End</span> <span class="keyword">Function</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">Public</span> <span class="keyword">Shared</span> <span class="keyword">Function</span> EncryptString(PlainString <span class="keyword">As</span> <span class="type">String</span>) <span class="keyword">As</span> <span class="type">String</span></span><br><span class="line">        <span class="keyword">If</span> <span class="type">String</span>.IsNullOrEmpty(PlainString) <span class="keyword">Then</span></span><br><span class="line">            <span class="keyword">Return</span> <span class="type">String</span>.Empty</span><br><span class="line">        <span class="keyword">Else</span></span><br><span class="line">            <span class="keyword">Return</span> Encrypt(PlainString, <span class="string">&quot;N3st22&quot;</span>, <span class="string">&quot;88552299&quot;</span>, <span class="number">2</span>, <span class="string">&quot;464R5DFA5DL6LE28&quot;</span>, <span class="number">256</span>)</span><br><span class="line">        <span class="keyword">End</span> <span class="keyword">If</span></span><br><span class="line">    <span class="keyword">End</span> <span class="keyword">Function</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">Public</span> <span class="keyword">Shared</span> <span class="keyword">Function</span> Encrypt(<span class="keyword">ByVal</span> plainText <span class="keyword">As</span> <span class="type">String</span>, _</span><br><span class="line">                                   <span class="keyword">ByVal</span> passPhrase <span class="keyword">As</span> <span class="type">String</span>, _</span><br><span class="line">                                   <span class="keyword">ByVal</span> saltValue <span class="keyword">As</span> <span class="type">String</span>, _</span><br><span class="line">                                    <span class="keyword">ByVal</span> passwordIterations <span class="keyword">As</span> <span class="type">Integer</span>, _</span><br><span class="line">                                   <span class="keyword">ByVal</span> initVector <span class="keyword">As</span> <span class="type">String</span>, _</span><br><span class="line">                                   <span class="keyword">ByVal</span> keySize <span class="keyword">As</span> <span class="type">Integer</span>) _</span><br><span class="line">                           <span class="keyword">As</span> <span class="type">String</span></span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> initVectorBytes <span class="keyword">As</span> <span class="type">Byte</span>() = Encoding.ASCII.GetBytes(initVector)</span><br><span class="line">        <span class="keyword">Dim</span> saltValueBytes <span class="keyword">As</span> <span class="type">Byte</span>() = Encoding.ASCII.GetBytes(saltValue)</span><br><span class="line">        <span class="keyword">Dim</span> plainTextBytes <span class="keyword">As</span> <span class="type">Byte</span>() = Encoding.ASCII.GetBytes(plainText)</span><br><span class="line">        <span class="keyword">Dim</span> password <span class="keyword">As</span> <span class="built_in">New</span> Rfc2898DeriveBytes(passPhrase, _</span><br><span class="line">                                           saltValueBytes, _</span><br><span class="line">                                           passwordIterations)</span><br><span class="line">        <span class="keyword">Dim</span> keyBytes <span class="keyword">As</span> <span class="type">Byte</span>() = password.GetBytes(<span class="built_in">CInt</span>(keySize / <span class="number">8</span>))</span><br><span class="line">        <span class="keyword">Dim</span> symmetricKey <span class="keyword">As</span> <span class="built_in">New</span> AesCryptoServiceProvider</span><br><span class="line">        symmetricKey.Mode = CipherMode.CBC</span><br><span class="line">        <span class="keyword">Dim</span> encryptor <span class="keyword">As</span> ICryptoTransform = symmetricKey.CreateEncryptor(keyBytes, initVectorBytes)</span><br><span class="line">        <span class="keyword">Using</span> memoryStream <span class="keyword">As</span> <span class="built_in">New</span> IO.MemoryStream()</span><br><span class="line">            <span class="keyword">Using</span> cryptoStream <span class="keyword">As</span> <span class="built_in">New</span> CryptoStream(memoryStream, _</span><br><span class="line">                                            encryptor, _</span><br><span class="line">                                            CryptoStreamMode.Write)</span><br><span class="line">                cryptoStream.Write(plainTextBytes, <span class="number">0</span>, plainTextBytes.Length)</span><br><span class="line">                cryptoStream.FlushFinalBlock()</span><br><span class="line">                <span class="keyword">Dim</span> cipherTextBytes <span class="keyword">As</span> <span class="type">Byte</span>() = memoryStream.ToArray()</span><br><span class="line">                memoryStream.Close()</span><br><span class="line">                cryptoStream.Close()</span><br><span class="line">                <span class="keyword">Return</span> Convert.ToBase64String(cipherTextBytes)</span><br><span class="line">            <span class="keyword">End</span> <span class="keyword">Using</span></span><br><span class="line">        <span class="keyword">End</span> <span class="keyword">Using</span></span><br><span class="line">    <span class="keyword">End</span> <span class="keyword">Function</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">Public</span> <span class="keyword">Shared</span> <span class="keyword">Function</span> Decrypt(<span class="keyword">ByVal</span> cipherText <span class="keyword">As</span> <span class="type">String</span>, _</span><br><span class="line">                                   <span class="keyword">ByVal</span> passPhrase <span class="keyword">As</span> <span class="type">String</span>, _</span><br><span class="line">                                   <span class="keyword">ByVal</span> saltValue <span class="keyword">As</span> <span class="type">String</span>, _</span><br><span class="line">                                    <span class="keyword">ByVal</span> passwordIterations <span class="keyword">As</span> <span class="type">Integer</span>, _</span><br><span class="line">                                   <span class="keyword">ByVal</span> initVector <span class="keyword">As</span> <span class="type">String</span>, _</span><br><span class="line">                                   <span class="keyword">ByVal</span> keySize <span class="keyword">As</span> <span class="type">Integer</span>) _</span><br><span class="line">                           <span class="keyword">As</span> <span class="type">String</span></span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> initVectorBytes <span class="keyword">As</span> <span class="type">Byte</span>()</span><br><span class="line">        initVectorBytes = Encoding.ASCII.GetBytes(initVector)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> saltValueBytes <span class="keyword">As</span> <span class="type">Byte</span>()</span><br><span class="line">        saltValueBytes = Encoding.ASCII.GetBytes(saltValue)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> cipherTextBytes <span class="keyword">As</span> <span class="type">Byte</span>()</span><br><span class="line">        cipherTextBytes = Convert.FromBase64String(cipherText)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> password <span class="keyword">As</span> <span class="built_in">New</span> Rfc2898DeriveBytes(passPhrase, _</span><br><span class="line">                                           saltValueBytes, _</span><br><span class="line">                                           passwordIterations)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> keyBytes <span class="keyword">As</span> <span class="type">Byte</span>()</span><br><span class="line">        keyBytes = password.GetBytes(<span class="built_in">CInt</span>(keySize / <span class="number">8</span>))</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> symmetricKey <span class="keyword">As</span> <span class="built_in">New</span> AesCryptoServiceProvider</span><br><span class="line">        symmetricKey.Mode = CipherMode.CBC</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> decryptor <span class="keyword">As</span> ICryptoTransform</span><br><span class="line">        decryptor = symmetricKey.CreateDecryptor(keyBytes, initVectorBytes)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> memoryStream <span class="keyword">As</span> IO.MemoryStream</span><br><span class="line">        memoryStream = <span class="built_in">New</span> IO.MemoryStream(cipherTextBytes)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> cryptoStream <span class="keyword">As</span> CryptoStream</span><br><span class="line">        cryptoStream = <span class="built_in">New</span> CryptoStream(memoryStream, _</span><br><span class="line">                                        decryptor, _</span><br><span class="line">                                        CryptoStreamMode.Read)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> plainTextBytes <span class="keyword">As</span> <span class="type">Byte</span>()</span><br><span class="line">        <span class="keyword">ReDim</span> plainTextBytes(cipherTextBytes.Length)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> decryptedByteCount <span class="keyword">As</span> <span class="type">Integer</span></span><br><span class="line">        decryptedByteCount = cryptoStream.Read(plainTextBytes, _</span><br><span class="line">                                               <span class="number">0</span>, _</span><br><span class="line">                                               plainTextBytes.Length)</span><br><span class="line"></span><br><span class="line">        memoryStream.Close()</span><br><span class="line">        cryptoStream.Close()</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Dim</span> plainText <span class="keyword">As</span> <span class="type">String</span></span><br><span class="line">        plainText = Encoding.ASCII.GetString(plainTextBytes, _</span><br><span class="line">                                            <span class="number">0</span>, _</span><br><span class="line">                                            decryptedByteCount)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">Return</span> plainText</span><br><span class="line">    <span class="keyword">End</span> <span class="keyword">Function</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">End</span> <span class="keyword">Class</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">Public</span> <span class="keyword">Module</span> Module1</span><br><span class="line">	<span class="keyword">Public</span> <span class="keyword">Sub</span> Main()</span><br><span class="line">		<span class="keyword">dim</span> a=Utils.DecryptString(<span class="string">&quot;fTEzAfYDoz1YzkqhQkH6GQFYKp1XY5hm7bjOP86yYxE=&quot;</span>)</span><br><span class="line">		Console.WriteLine(a)</span><br><span class="line">	<span class="keyword">End</span> <span class="keyword">Sub</span></span><br><span class="line"><span class="keyword">End</span> <span class="keyword">Module</span></span><br></pre></td></tr></table></figure>
+
+
+<p>使用c.smith的账号密码拿到user.txt</p>
+<h4 id="HQK-Report-Service"><a href="#HQK-Report-Service" class="headerlink" title="HQK Report Service"></a>HQK Report Service</h4><p>从smb共享目录Users&#x2F;c.smith的”HQK Reporting”子目录找到三个文件：</p>
+<ul>
+<li>Debug Mode Password.txt</li>
+<li>HQK_Config_Backup.xml</li>
+<li>HqkLdap.exe</li>
+</ul>
+<p>使用file查看exe文件格式”PE32 executable (console) Intel 80386 Mono&#x2F;.Net assembly, for MS Windows”，exe是.Net编译后的可执行文件，可以通过dnSpy进行反汇编；</p>
+<p>使用dnspy反汇编查看源码，找到一组加解密的代码，该exe用于从ldap中导出数据。exe中没有更多的信息了，接下来看一下4386端口。</p>
+<p>telnet连接4386，学习HQK Report Service中的命令，发现debug命令，需要输入密码。之前有见到”Debug Mode Password.txt“文件，因此尝试寻找debug密码；（从htb论坛上看到的ntfs stream关键字，然后搜索ntfs隐写找到了相关的文章）</p>
+<h5 id="NTFS交换数据流隐写"><a href="#NTFS交换数据流隐写" class="headerlink" title="NTFS交换数据流隐写"></a>NTFS交换数据流隐写</h5><p>这部分的内容可以<a target="_blank" rel="noopener" href="https://www.freebuf.com/column/205245.html">freebuf</a>找到，检查NTFS交换数据流隐写可以使用windows命令：<code>cmd \r</code>。<br>检查隐写的数据：</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><span class="line">Z:\C.Smith\HQK Reporting&gt;<span class="built_in">dir</span></span><br><span class="line"> 驱动器 Z 中的卷没有标签。</span><br><span class="line"> 卷的序列号是 2C6F-6A14</span><br><span class="line"></span><br><span class="line"> Z:\C.Smith\HQK Reporting 的目录</span><br><span class="line"></span><br><span class="line">2019/08/09  07:06    &lt;DIR&gt;          .</span><br><span class="line">2019/08/09  07:06    &lt;DIR&gt;          ..</span><br><span class="line">2019/08/09  20:18    &lt;DIR&gt;          AD Integration Module</span><br><span class="line">2019/08/09  07:08                 0 Debug Mode Password.txt</span><br><span class="line">2019/08/09  07:09               249 HQK_Config_Backup.xml</span><br><span class="line">               2 个文件            249 字节</span><br><span class="line">               3 个目录 26,803,740,672 可用字节</span><br><span class="line"></span><br><span class="line">Z:\C.Smith\HQK Reporting&gt;<span class="built_in">dir</span> /r</span><br><span class="line"> 驱动器 Z 中的卷没有标签。</span><br><span class="line"> 卷的序列号是 2C6F-6A14</span><br><span class="line"></span><br><span class="line"> Z:\C.Smith\HQK Reporting 的目录</span><br><span class="line"></span><br><span class="line">2019/08/09  07:06    &lt;DIR&gt;          .</span><br><span class="line">2019/08/09  07:06    &lt;DIR&gt;          ..</span><br><span class="line">2019/08/09  20:18    &lt;DIR&gt;          AD Integration Module</span><br><span class="line">2019/08/09  07:08                 0 Debug Mode Password.txt</span><br><span class="line">                                 15 Debug Mode Password.txt:Password:<span class="variable">$DATA</span></span><br><span class="line">2019/08/09  07:09               249 HQK_Config_Backup.xml</span><br><span class="line">               2 个文件            249 字节</span><br><span class="line">               3 个目录 26,803,740,672 可用字节</span><br><span class="line"></span><br><span class="line">Z:\C.Smith\HQK Reporting&gt;<span class="built_in">type</span> <span class="string">&quot;Debug Mode Password.txt:Password:<span class="variable">$DATA</span>&quot;</span></span><br><span class="line">WBQ201953D8w</span><br></pre></td></tr></table></figure>
+
+<p>拿到debug的密码。</p>
+<h4 id="root"><a href="#root" class="headerlink" title="root"></a>root</h4><p>拿到debug的密码之后，重新使用HQK Report Service，开启debug模式，增加了showquery、session、service等命令；<br>showquery命令用于查看文件内容；<br>session命令用于查看当前连接状况；<br>service命令用于查看服务详情；<br>setdir命令设置当前位于的工作区，类似cd；<br>list命令用于列出 当前工作区中的query，类似ls；</p>
+<p>使用setdir、list和showquery找到administrator的密码：</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">### session查看当前连接状态：</span></span><br><span class="line">&gt;session</span><br><span class="line"></span><br><span class="line">--- Session Information ---</span><br><span class="line"></span><br><span class="line">Session ID: 3ad3ca81-e9e5-4f93-b0ff-42bf291e4f63</span><br><span class="line">Debug: True</span><br><span class="line">Started At: 2/22/2020 4:24:33 PM</span><br><span class="line">Server Endpoint: 10.10.10.178:4386</span><br><span class="line">Client Endpoint: 10.10.15.204:19458</span><br><span class="line">Current Query Directory: C:\Program Files\HQK\ALL QUERIES</span><br><span class="line"></span><br><span class="line"><span class="comment">### 逐级查看目录</span></span><br><span class="line">&gt; setdir C:\Program Files\HQK</span><br><span class="line">&gt; list</span><br><span class="line"></span><br><span class="line">Use the query ID numbers below with the RUNQUERY <span class="built_in">command</span> and the directory names with the SETDIR <span class="built_in">command</span></span><br><span class="line"></span><br><span class="line"> QUERY FILES IN CURRENT DIRECTORY</span><br><span class="line"></span><br><span class="line">[DIR]  ALL QUERIES</span><br><span class="line">[DIR]  LDAP</span><br><span class="line">[DIR]  Logs</span><br><span class="line">[1]   HqkSvc.exe</span><br><span class="line">[2]   HqkSvc.InstallState</span><br><span class="line">[3]   HQK_Config.xml</span><br><span class="line"></span><br><span class="line">Current Directory: HQK</span><br></pre></td></tr></table></figure>
+<h3 id="查看config配置文件"><a href="#查看config配置文件" class="headerlink" title="查看config配置文件"></a>查看config配置文件</h3><figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">&lt;?xml version=<span class="string">&quot;1.0&quot;</span>?&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">ServiceSettings</span> <span class="attr">xmlns:xsi</span>=<span class="string">&quot;http://www.w3.org/2001/XMLSchema-instance&quot;</span> <span class="attr">xmlns:xsd</span>=<span class="string">&quot;http://www.w3.org/2001/XMLSchema&quot;</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">Port</span>&gt;</span>4386<span class="tag">&lt;/<span class="name">Port</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">DebugPassword</span>&gt;</span>WBQ201953D8w<span class="tag">&lt;/<span class="name">DebugPassword</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">QueryDirectory</span>&gt;</span>C:\Program Files\HQK\ALL QUERIES<span class="tag">&lt;/<span class="name">QueryDirectory</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">ServiceSettings</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p><strong>根据xxx.exe文件的提示</strong> 通过LDAP查询数据然后导出到LDAP目录中，于是查看LDAP目录</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line">&gt; setdir C:\Program Files\HQK\LDAP</span><br><span class="line">Current directory <span class="built_in">set</span> to LDAP</span><br><span class="line"></span><br><span class="line">&gt; &gt; list</span><br><span class="line"></span><br><span class="line">Use the query ID numbers below with the RUNQUERY <span class="built_in">command</span> and the directory names with the SETDIR <span class="built_in">command</span></span><br><span class="line"></span><br><span class="line"> QUERY FILES IN CURRENT DIRECTORY</span><br><span class="line"></span><br><span class="line">[1]   HqkLdap.exe</span><br><span class="line">[2]   Ldap.conf</span><br><span class="line"></span><br><span class="line">Current Directory: LDAP</span><br><span class="line">&gt;showquery 2</span><br><span class="line"></span><br><span class="line">Domain=nest.local</span><br><span class="line">Port=389</span><br><span class="line">BaseOu=OU=WBQ Users,OU=Production,DC=nest,DC=<span class="built_in">local</span></span><br><span class="line">User=Administrator</span><br><span class="line">Password=yyEq0Uvvhq2uQOcWG8peLoeRQehqip/fKdeG/kjEVb4=</span><br><span class="line">密码明文：XtH4nkS4Pl4y1nGX</span><br></pre></td></tr></table></figure>
+
+<p>通过exe文件中的解密逻辑对administrator的password解密，代码如下：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">using</span> System;</span><br><span class="line"><span class="keyword">using</span> System;</span><br><span class="line"><span class="keyword">using</span> System.IO;</span><br><span class="line"><span class="keyword">using</span> System.Security.Cryptography;</span><br><span class="line"><span class="keyword">using</span> System.Text;</span><br><span class="line">     </span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title">Program</span></span><br><span class="line">&#123;</span><br><span class="line"> <span class="function"><span class="keyword">public</span> <span class="keyword">static</span> <span class="keyword">void</span> <span class="title">Main</span>()</span></span><br><span class="line"> &#123;</span><br><span class="line">  String a = RD(<span class="string">&quot;yyEq0Uvvhq2uQOcWG8peLoeRQehqip/fKdeG/kjEVb4=&quot;</span>, <span class="string">&quot;667912&quot;</span>, <span class="string">&quot;1313Rf99&quot;</span>, <span class="number">3</span>, <span class="string">&quot;1L1SA61493DRV53Z&quot;</span>, <span class="number">256</span>);</span><br><span class="line">  Console.WriteLine(a);</span><br><span class="line"> &#125;</span><br><span class="line"> </span><br><span class="line"> <span class="function"><span class="keyword">private</span> <span class="keyword">static</span> <span class="built_in">string</span> <span class="title">RD</span>(<span class="params"><span class="built_in">string</span> cipherText, <span class="built_in">string</span> passPhrase, <span class="built_in">string</span> saltValue, <span class="built_in">int</span> passwordIterations, <span class="built_in">string</span> initVector, <span class="built_in">int</span> keySize</span>)</span></span><br><span class="line">  &#123;</span><br><span class="line">   <span class="built_in">byte</span>[] bytes = Encoding.ASCII.GetBytes(initVector);</span><br><span class="line">   <span class="built_in">byte</span>[] bytes2 = Encoding.ASCII.GetBytes(saltValue);</span><br><span class="line">   <span class="built_in">byte</span>[] array = Convert.FromBase64String(cipherText);</span><br><span class="line">   Rfc2898DeriveBytes rfc2898DeriveBytes = <span class="keyword">new</span> Rfc2898DeriveBytes(passPhrase, bytes2, passwordIterations);</span><br><span class="line">   checked</span><br><span class="line">   &#123;</span><br><span class="line">    <span class="built_in">byte</span>[] bytes3 = rfc2898DeriveBytes.GetBytes((<span class="built_in">int</span>)Math.Round((<span class="built_in">double</span>)keySize / <span class="number">8.0</span>));</span><br><span class="line">    ICryptoTransform transform = <span class="keyword">new</span> AesCryptoServiceProvider</span><br><span class="line">    &#123;</span><br><span class="line">     Mode = CipherMode.CBC</span><br><span class="line">    &#125;.CreateDecryptor(bytes3, bytes);</span><br><span class="line">    MemoryStream memoryStream = <span class="keyword">new</span> MemoryStream(array);</span><br><span class="line">    CryptoStream cryptoStream = <span class="keyword">new</span> CryptoStream(memoryStream, transform, CryptoStreamMode.Read);</span><br><span class="line">    <span class="built_in">byte</span>[] array2 = <span class="keyword">new</span> <span class="built_in">byte</span>[array.Length + <span class="number">1</span>];</span><br><span class="line">    <span class="built_in">int</span> count = cryptoStream.Read(array2, <span class="number">0</span>, array2.Length);</span><br><span class="line">    memoryStream.Close();</span><br><span class="line">    cryptoStream.Close();</span><br><span class="line">    <span class="keyword">return</span> Encoding.ASCII.GetString(array2, <span class="number">0</span>, count);</span><br><span class="line">   &#125;</span><br><span class="line"> &#125;</span><br><span class="line">   </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>最终通过smbclient读取root.txt.</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/smb/" rel="tag"># smb</a>
+              <a href="/tags/custom-decrypt/" rel="tag"># custom decrypt</a>
+              <a href="/tags/stage/" rel="tag"># stage</a>
+              <a href="/tags/NTFS%E4%BA%A4%E6%8D%A2%E6%95%B0%E6%8D%AE%E6%B5%81%E9%9A%90%E5%86%99/" rel="tag"># NTFS交换数据流隐写</a>
+              <a href="/tags/HQK-Reporting-Service-V1-2/" rel="tag"># HQK Reporting Service V1.2</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/HTB-Linux-Postman.html" rel="prev" title="HTB Linux Postman">
+                  <i class="fa fa-angle-left"></i> HTB Linux Postman
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/windows-privilege-escalate-DnsAdmins-Group.html" rel="next" title="Windows Privilege Escalate: DnsAdmins Group">
+                  Windows Privilege Escalate: DnsAdmins Group <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2017 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">owefsad</span>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"owefsad/blog-comments","issue_term":"pathname","theme":"preferred-color-scheme"}</script>
+<script src="/js/third-party/comments/utterances.js" defer></script>
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+  <svg class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2"/>
+    <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/>
+  </svg>
+  <svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.8 13.2A8.6 8.6 0 1 1 10.8 3.2a6.7 6.7 0 0 0 10 10z"/>
+  </svg>
+</button>
+<script class="theme-toggle-script">
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+
+    function apply(mode) {
+      root.setAttribute('data-theme', mode);
+      root.style.colorScheme = mode;
+      btn.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', mode === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+    }
+
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('site-theme', next); } catch (e) {}
+      apply(next);
+    });
+
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (e) {
+      var stored = null;
+      try { stored = localStorage.getItem('site-theme'); } catch (err) {}
+      if (!stored) apply(e.matches ? 'dark' : 'light');
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  })();
+</script>
+
+</body>
+</html>

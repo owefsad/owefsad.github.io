@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b0a" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.svg">
+  <link rel="mask-icon" href="/images/favicon.svg" color="#f6f7f4">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"owefsad.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":260,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":false,"height":500},"language":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":"utterances","storage":true,"lazyload":false,"nav":null,"activeClass":"utterances"},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="AST-Framework 产品的白盒工具在进行代码分析之前，需要做一些前置的数据采集用于后续项目基本信息的输出，包括：项目使用的编程语言、项目使用的开发框架、代码行数等信息。经过调研，发现了一款成熟度很高的代码统计工具 Tokei，本文将重点介绍如何在 AST-Framework 产品的 sast-plugin 插件中集成 Tokei，实现项目的代码统计。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="白盒检测工具之代码统计">
+<meta property="og:url" content="https://owefsad.github.io/%E7%99%BD%E7%9B%92%E6%A3%80%E6%B5%8B%E5%B7%A5%E5%85%B7%E4%B9%8B%E4%BB%A3%E7%A0%81%E9%A2%84%E5%88%86%E6%9E%90.html">
+<meta property="og:site_name" content="owefsad">
+<meta property="og:description" content="AST-Framework 产品的白盒工具在进行代码分析之前，需要做一些前置的数据采集用于后续项目基本信息的输出，包括：项目使用的编程语言、项目使用的开发框架、代码行数等信息。经过调研，发现了一款成熟度很高的代码统计工具 Tokei，本文将重点介绍如何在 AST-Framework 产品的 sast-plugin 插件中集成 Tokei，实现项目的代码统计。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2022-09-06T00:02:25.000Z">
+<meta property="article:modified_time" content="2026-09-21T15:10:33.049Z">
+<meta property="article:author" content="owefsad">
+<meta property="article:tag" content="AST-Framework">
+<meta property="article:tag" content="SAST">
+<meta property="article:tag" content="代码分析">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://owefsad.github.io/%E7%99%BD%E7%9B%92%E6%A3%80%E6%B5%8B%E5%B7%A5%E5%85%B7%E4%B9%8B%E4%BB%A3%E7%A0%81%E9%A2%84%E5%88%86%E6%9E%90.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://owefsad.github.io/%E7%99%BD%E7%9B%92%E6%A3%80%E6%B5%8B%E5%B7%A5%E5%85%B7%E4%B9%8B%E4%BB%A3%E7%A0%81%E9%A2%84%E5%88%86%E6%9E%90.html","path":"白盒检测工具之代码预分析.html","title":"白盒检测工具之代码统计"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>白盒检测工具之代码统计 | owefsad</title>
+  
+
+  <script src="/js/third-party/analytics/baidu-analytics.js" defer></script>
+  <script async src="https://hm.baidu.com/hm.js?2a72b138b6ef81ae123fcd18e91fa843"></script>
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+
+
+  
+
+
+
+
+<script class="theme-init">
+  (function () {
+    try {
+      var mode = localStorage.getItem('site-theme');
+      if (!mode) {
+        mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', mode);
+      document.documentElement.style.colorScheme = mode;
+    } catch (e) {}
+  })();
+</script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">owefsad</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">应用安全研究笔记</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section">首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section">归档</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section">分类</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section">标签</a></li><li class="menu-item menu-item-about"><a href="/resume/" rel="section">关于</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#Tokei-%E5%AE%98%E6%96%B9%E6%96%87%E6%A1%A3%E5%8F%8A%E7%94%A8%E6%B3%95"><span class="nav-number">1.</span> <span class="nav-text">Tokei 官方文档及用法</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%89%E8%A3%85%E6%96%B9%E6%B3%95"><span class="nav-number">1.1.</span> <span class="nav-text">安装方法</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6"><span class="nav-number">1.2.</span> <span class="nav-text">配置文件</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%BF%E7%94%A8%E6%96%B9%E6%B3%95"><span class="nav-number">1.3.</span> <span class="nav-text">使用方法</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%9F%BA%E6%9C%AC%E7%94%A8%E6%B3%95"><span class="nav-number">1.3.1.</span> <span class="nav-text">基本用法</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E6%9F%A5%E7%9C%8B%E7%89%B9%E5%AE%9A%E9%A1%B9%E7%9B%AE%E7%9A%84%E4%BB%A3%E7%A0%81%E6%96%87%E4%BB%B6%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE"><span class="nav-number">1.3.2.</span> <span class="nav-text">查看特定项目的代码文件统计数据</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E6%9F%A5%E7%9C%8B%E5%A4%9A%E4%B8%AA%E9%A1%B9%E7%9B%AE%E7%9A%84%E4%BB%A3%E7%A0%81%E6%96%87%E4%BB%B6%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE"><span class="nav-number">1.3.3.</span> <span class="nav-text">查看多个项目的代码文件统计数据</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E6%9F%A5%E7%9C%8B%E6%8E%92%E9%99%A4%E7%89%B9%E5%AE%9A%E7%9B%AE%E5%BD%95-%E6%96%87%E4%BB%B6%E5%90%8E%E7%9A%84%E4%BB%A3%E7%A0%81%E6%96%87%E4%BB%B6%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE"><span class="nav-number">1.3.4.</span> <span class="nav-text">查看排除特定目录&#x2F;文件后的代码文件统计数据</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E7%BB%9F%E8%AE%A1%E7%BB%93%E6%9E%9C%E6%8E%92%E5%BA%8F"><span class="nav-number">1.3.5.</span> <span class="nav-text">统计结果排序</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E6%9F%A5%E7%9C%8B%E6%AF%8F%E4%B8%AA%E6%96%87%E4%BB%B6%E7%9A%84%E7%BB%9F%E8%AE%A1%E6%95%B0%E6%8D%AE"><span class="nav-number">1.3.6.</span> <span class="nav-text">查看每个文件的统计数据</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E7%BB%9F%E8%AE%A1%E7%BB%93%E6%9E%9C%E8%BE%93%E5%87%BA%E5%80%BC%E6%96%87%E4%BB%B6"><span class="nav-number">1.3.7.</span> <span class="nav-text">统计结果输出值文件</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#sast-plugin%E9%9B%86%E6%88%90tokei%E5%B7%A5%E5%85%B7"><span class="nav-number">2.</span> <span class="nav-text">sast-plugin集成tokei工具</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%9B%B8%E5%85%B3%E9%93%BE%E6%8E%A5"><span class="nav-number">3.</span> <span class="nav-text">相关链接</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="owefsad"
+      src="/uploads/avatar.svg">
+  <p class="site-author-name" itemprop="name">owefsad</p>
+  <div class="site-description" itemprop="description">分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">7</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">177</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/owefsad" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;owefsad" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1547147759@gmail.com" title="E-Mail → mailto:1547147759@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/%E7%99%BD%E7%9B%92%E6%A3%80%E6%B5%8B%E5%B7%A5%E5%85%B7%E4%B9%8B%E4%BB%A3%E7%A0%81%E9%A2%84%E5%88%86%E6%9E%90.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/uploads/avatar.svg">
+      <meta itemprop="name" content="owefsad">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="owefsad">
+      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="白盒检测工具之代码统计 | owefsad">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          白盒检测工具之代码统计
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2022-09-06 08:02:25" itemprop="dateCreated datePublished" datetime="2022-09-06T08:02:25+08:00">2022-09-06</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E5%AE%89%E5%85%A8%E7%A0%94%E7%A9%B6/" itemprop="url" rel="index"><span itemprop="name">安全研究</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p><strong>AST-Framework 产品</strong>的白盒工具在进行代码分析之前，需要做一些前置的数据采集用于后续项目基本信息的输出，包括：项目使用的编程语言、项目使用的开发框架、代码行数等信息。经过调研，发现了一款成熟度很高的代码统计工具 <strong>Tokei</strong>，本文将重点介绍如何在 AST-Framework 产品的 sast-plugin 插件中集成 Tokei，实现项目的代码统计。</p>
+<span id="more"></span>
+
+<h2 id="Tokei-官方文档及用法"><a href="#Tokei-官方文档及用法" class="headerlink" title="Tokei 官方文档及用法"></a>Tokei 官方文档及用法</h2><p>Tokei 是一个用于统计代码文件数据的<a target="_blank" rel="noopener" href="https://github.com/XAMPPRocky/tokei">开源工具</a>，通过 Tokei 可以查看代码仓库中文件的数量、文件总行数、代码行数、注释行数和空行数量。Tokei 从2015年开源至今，项目已经非常成熟，拥有 7k 的star，支持 217 种<a target="_blank" rel="noopener" href="https://github.com/XAMPPRocky/tokei#supported-languages">语言</a>、统计结果准确度、统计速度等指标都非常优秀，下面介绍 tokei 的基本用法。</p>
+<h3 id="安装方法"><a href="#安装方法" class="headerlink" title="安装方法"></a>安装方法</h3><p>MacOS 通过 <code>brew install tokei</code> 命令安装 <strong>tokei</strong> 工具，然后执行 <code>tokei &lt;dir&gt;</code> 获取**&lt;dir&gt;**目录中代码文件的统计数据，包括：每种语言的文件数、总行数、代码行数、评论行数和空行数。</p>
+<p>更多操作系统的安装方法及手动安装方法请访问<a target="_blank" rel="noopener" href="https://github.com/XAMPPRocky/tokei#installation">官方文档🔗</a></p>
+<h3 id="配置文件"><a href="#配置文件" class="headerlink" title="配置文件"></a>配置文件</h3><p>Tokei 的配置文件为<code>tokei.toml</code> 或 <code>.tokeirc</code>，默认从执行tokei命令的目录、用户的HOME目录或配置文件目录中搜索并使用配置文件，搜索顺序为从左到右。配置文件格式如下：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># The width of the terminal output in columns.</span></span><br><span class="line"><span class="attr">columns</span> = <span class="number">80</span></span><br><span class="line"><span class="comment"># Sort languages based on the specified column.</span></span><br><span class="line"><span class="attr">sort</span> = <span class="string">&quot;lines&quot;</span></span><br><span class="line"><span class="comment"># If set, tokei will only show the languages in `types`.</span></span><br><span class="line"><span class="attr">types</span> = [<span class="string">&quot;Python&quot;</span>]</span><br><span class="line"><span class="comment"># Any doc strings (e.g. `&quot;&quot;&quot;hello&quot;&quot;&quot;` in python) will be counted as comments.</span></span><br><span class="line"><span class="attr">treat_doc_strings_as_comments</span> = <span class="literal">true</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="使用方法"><a href="#使用方法" class="headerlink" title="使用方法"></a>使用方法</h3><h4 id="基本用法"><a href="#基本用法" class="headerlink" title="基本用法"></a>基本用法</h4><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><span class="line">USAGE:</span><br><span class="line">    tokei [FLAGS] [OPTIONS] [--] [input]...</span><br><span class="line"></span><br><span class="line">FLAGS:</span><br><span class="line">    -f, --files               Will print out statistics on individual files.</span><br><span class="line">    -h, --help                Prints help information</span><br><span class="line">        --hidden              Count hidden files.</span><br><span class="line">    -l, --languages           Prints out supported languages and their extensions.</span><br><span class="line">        --no-ignore           Don&#x27;t respect ignore files (.gitignore, .ignore, etc.). This implies --no-ignore-parent,</span><br><span class="line">                              --no-ignore-dot, and --no-ignore-vcs.</span><br><span class="line">        --no-ignore-dot       Don&#x27;t respect .ignore and .tokeignore files, including those in parent directories.</span><br><span class="line">        --no-ignore-parent    Don&#x27;t respect ignore files (.gitignore, .ignore, etc.) in parent directories.</span><br><span class="line">        --no-ignore-vcs       Don&#x27;t respect VCS ignore files (.gitignore, .hgignore, etc.), including those in parent</span><br><span class="line">                              directories.</span><br><span class="line">    -V, --version             Prints version information</span><br><span class="line">    -v, --verbose             Set log output level:</span><br><span class="line">                                          1: to show unknown file extensions,</span><br><span class="line">                                          2: reserved for future debugging,</span><br><span class="line">                                          3: enable file level trace. Not recommended on multiple files</span><br><span class="line"></span><br><span class="line">OPTIONS:</span><br><span class="line">    -c, --columns &lt;columns&gt;       Sets a strict column width of the output, only available for terminal output.</span><br><span class="line">    -e, --exclude &lt;exclude&gt;...    Ignore all files &amp; directories matching the pattern.</span><br><span class="line">    -i, --input &lt;file_input&gt;      Gives statistics from a previous tokei run. Can be given a file path, or &quot;stdin&quot; to</span><br><span class="line">                                  read from stdin.</span><br><span class="line">    -o, --output &lt;output&gt;         Outputs Tokei in a specific format. Compile with additional features for more format</span><br><span class="line">                                  support. [possible values: cbor, json, yaml]</span><br><span class="line">    -s, --sort &lt;sort&gt;             Sort languages based on column [possible values: files, lines, blanks, code, comments]</span><br><span class="line">    -t, --type &lt;types&gt;            Filters output by language type, separated by a comma. i.e. -t=Rust,Markdown</span><br><span class="line"></span><br><span class="line">ARGS:</span><br><span class="line">    &lt;input&gt;...    The path(s) to the file or directory to be counted.</span><br></pre></td></tr></table></figure>
+
+<h4 id="查看特定项目的代码文件统计数据"><a href="#查看特定项目的代码文件统计数据" class="headerlink" title="查看特定项目的代码文件统计数据"></a>查看特定项目的代码文件统计数据</h4><p>用法：<code>tokei &lt;target code dir&gt;</code></p>
+<figure class="highlight asciidoc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">$ tokei .</span></span><br><span class="line"><span class="section">===============================================================================</span></span><br><span class="line"><span class="section"> Language            Files        Lines         Code     Comments       Blanks</span></span><br><span class="line"><span class="section">===============================================================================</span></span><br><span class="line"><span class="code"> Java                  168         8956         6373         1358         1225</span></span><br><span class="line"><span class="section"> XML                    15          862          784            6           72</span></span><br><span class="line"><span class="section">-------------------------------------------------------------------------------</span></span><br><span class="line"><span class="code"> Markdown                4           39            0           27           12</span></span><br><span class="line"><span class="code"> |- Java                 1           28           25            0            3</span></span><br><span class="line"><span class="code"> |- Shell                2            4            4            0            0</span></span><br><span class="line"><span class="section"> (Total)                             71           29           27           15</span></span><br><span class="line"><span class="section">===============================================================================</span></span><br><span class="line"><span class="section"> Total                 187         9857         7157         1391         1309</span></span><br><span class="line"><span class="section">===============================================================================</span></span><br></pre></td></tr></table></figure>
+
+<h4 id="查看多个项目的代码文件统计数据"><a href="#查看多个项目的代码文件统计数据" class="headerlink" title="查看多个项目的代码文件统计数据"></a>查看多个项目的代码文件统计数据</h4><p>用法：<code>tokei &lt;dir1&gt; &lt;dir2&gt; &lt;dir3&gt;</code> 或 <code>tokei &lt;dir1&gt;,&lt;dir2&gt;,&lt;dir3&gt;</code></p>
+<figure class="highlight asciidoc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">$ tokei AstApi AstSpy</span></span><br><span class="line"><span class="section">===============================================================================</span></span><br><span class="line"><span class="section"> Language            Files        Lines         Code     Comments       Blanks</span></span><br><span class="line"><span class="section">===============================================================================</span></span><br><span class="line"><span class="code"> Java                    4          288          116          124           48</span></span><br><span class="line"><span class="code"> Markdown                1            2            0            2            0</span></span><br><span class="line"><span class="section"> XML                     2           38           32            0            6</span></span><br><span class="line"><span class="section">===============================================================================</span></span><br><span class="line"><span class="section"> Total                   7          328          148          126           54</span></span><br><span class="line"><span class="section">===============================================================================</span></span><br></pre></td></tr></table></figure>
+
+<h4 id="查看排除特定目录-文件后的代码文件统计数据"><a href="#查看排除特定目录-文件后的代码文件统计数据" class="headerlink" title="查看排除特定目录&#x2F;文件后的代码文件统计数据"></a>查看排除特定目录&#x2F;文件后的代码文件统计数据</h4><p>很多时候我们并不需要统计一些类型的文件，比如：Java 编译后生成的 <strong>.class</strong> 文件、Python 运行后创建的 <strong>.pyc</strong> 文件等，在 git 代码仓库中，可以通过 <code>.gitignore</code> 文件进行排除。</p>
+<p>tokei 作为一款成熟的工具，支持复用已有的排除策略，直接排除代码无关或我们不关注的目录&#x2F;文件，tokei 在扫描时，解析<code>.gitignore</code> 和 <code>.ignore</code> 文件并使用文件中定义的排除策略，此外，也支持通过命令行参数( <code>--exclude</code> )的方式额外指定排除策略，语法与 gitignore <a target="_blank" rel="noopener" href="https://git-scm.com/docs/gitignore">语法</a>相同。</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">tokei IastEngine --exclude .classs</span></span><br><span class="line">===============================================================================</span><br><span class="line"> Language            Files        Lines         Code     Comments       Blanks</span><br><span class="line">===============================================================================</span><br><span class="line"> Java                   28         1715         1175          325          215</span><br><span class="line"> XML                     1          116          111            0            5</span><br><span class="line">===============================================================================</span><br><span class="line"> Total                  29         1831         1286          325          220</span><br><span class="line">===============================================================================</span><br></pre></td></tr></table></figure>
+
+<h4 id="统计结果排序"><a href="#统计结果排序" class="headerlink" title="统计结果排序"></a>统计结果排序</h4><p>tokei 默认按照编程语言进行排序，也支持通过 <code>--sort</code> 参数指定排序字段，12.0.0 版本支持的排序字段包括：blanks, code, comments, lines</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">tokei ./IastEngine --<span class="built_in">sort</span> code</span></span><br></pre></td></tr></table></figure>
+
+<h4 id="查看每个文件的统计数据"><a href="#查看每个文件的统计数据" class="headerlink" title="查看每个文件的统计数据"></a>查看每个文件的统计数据</h4><p>tokei 默认输出用户指定目录或文件的代码统计结果，白盒做应用框架预分析时，不仅需要知道项目中使用的语言分布，还需要知道都有哪些文件，方便直接根据特征解析文件，提取使用的框架。我们可以通过<code>--files</code> 参数来返回每个文件的结果，同时拿到语言分析和对应的代码文件路径。</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">tokei ./foo --files</span></span><br><span class="line">=====================================================================================================================</span><br><span class="line"> Language                                                 Files        Lines         Code     Comments       Blanks</span><br><span class="line">=====================================================================================================================</span><br><span class="line">Apache Velocity                                              19        10018         9558           25          435</span><br><span class="line">---------------------------------------------------------------------------------------------------------------------</span><br><span class="line"> ./src/site/xdoc/manual/customloglevels.xml.vm              347          340            0            7</span><br><span class="line">---------------------------------------------------------------------------------------------------------------------</span><br><span class="line"> XML                                                        584        54251        43766         9010         1475</span><br><span class="line">---------------------------------------------------------------------------------------------------------------------</span><br><span class="line"> ./log4j-taglib/pom.xml                                     205          184           20            1</span><br><span class="line">---------------------------------------------------------------------------------------------------------------------</span><br><span class="line"> YAML                                                        10          322          284            1           37</span><br><span class="line">---------------------------------------------------------------------------------------------------------------------</span><br><span class="line"> ./log4j-spring-boot/src/test/resources/application.yml       5            5            0            0</span><br><span class="line">=====================================================================================================================</span><br><span class="line"> Total                                                    3083       388247       245182       103556        39509</span><br><span class="line">======================================================================================================================</span><br></pre></td></tr></table></figure>
+
+<h4 id="统计结果输出值文件"><a href="#统计结果输出值文件" class="headerlink" title="统计结果输出值文件"></a>统计结果输出值文件</h4><p>tokei 支持将统计结果输出至文件中，目前支持的文件格式包括：<code>json</code>、<code>yaml</code>、<code>cbor</code>，可通过 <code>--output</code> 参数指定输出的数据格式</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">tokei ./foo --output json</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">tokei ./foo --output yaml</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">tokei ./foo --output cbor</span></span><br></pre></td></tr></table></figure>
+
+<h2 id="sast-plugin集成tokei工具"><a href="#sast-plugin集成tokei工具" class="headerlink" title="sast-plugin集成tokei工具"></a>sast-plugin集成tokei工具</h2><p>sast-plugin 中只需要调用 tokei 命令，将结果转换为 golang 对象即可，代码示例如下：</p>
+<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">package</span> statistic</span><br><span class="line"></span><br><span class="line"><span class="keyword">import</span> (</span><br><span class="line">	<span class="string">&quot;bytes&quot;</span></span><br><span class="line">	<span class="string">&quot;os/exec&quot;</span></span><br><span class="line"></span><br><span class="line">	<span class="string">&quot;gopkg.in/yaml.v3&quot;</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">type</span> CodeStatistic <span class="keyword">struct</span> &#123;</span><br><span class="line">	Total <span class="keyword">struct</span> &#123;</span><br><span class="line">		Blanks   <span class="type">int</span> <span class="string">`yaml:&quot;blanks&quot;`</span></span><br><span class="line">		Children <span class="keyword">struct</span> &#123;</span><br><span class="line">			Java []<span class="keyword">struct</span> &#123;</span><br><span class="line">				Name  <span class="type">string</span> <span class="string">`yaml:&quot;name&quot;`</span></span><br><span class="line">				Stats <span class="keyword">struct</span> &#123;</span><br><span class="line">					Blanks <span class="type">int</span> <span class="string">`yaml:&quot;blanks&quot;`</span></span><br><span class="line">					Blobs  <span class="keyword">struct</span> &#123;</span><br><span class="line">					&#125; <span class="string">`yaml:&quot;blobs&quot;`</span></span><br><span class="line">					Code     <span class="type">int</span> <span class="string">`yaml:&quot;code&quot;`</span></span><br><span class="line">					Comments <span class="type">int</span> <span class="string">`yaml:&quot;comments&quot;`</span></span><br><span class="line">				&#125; <span class="string">`yaml:&quot;stats&quot;`</span></span><br><span class="line">			&#125; <span class="string">`yaml:&quot;Java&quot;`</span></span><br><span class="line">			Markdown []<span class="keyword">struct</span> &#123;</span><br><span class="line">				Name  <span class="type">string</span> <span class="string">`yaml:&quot;name&quot;`</span></span><br><span class="line">				Stats <span class="keyword">struct</span> &#123;</span><br><span class="line">					Blanks <span class="type">int</span> <span class="string">`yaml:&quot;blanks&quot;`</span></span><br><span class="line">					Blobs  <span class="keyword">struct</span> &#123;</span><br><span class="line">					&#125; <span class="string">`yaml:&quot;blobs&quot;`</span></span><br><span class="line">					Code     <span class="type">int</span> <span class="string">`yaml:&quot;code&quot;`</span></span><br><span class="line">					Comments <span class="type">int</span> <span class="string">`yaml:&quot;comments&quot;`</span></span><br><span class="line">				&#125; <span class="string">`yaml:&quot;stats&quot;`</span></span><br><span class="line">			&#125; <span class="string">`yaml:&quot;Markdown&quot;`</span></span><br><span class="line">		&#125; <span class="string">`yaml:&quot;children&quot;`</span></span><br><span class="line">		Code       <span class="type">int</span>           <span class="string">`yaml:&quot;code&quot;`</span></span><br><span class="line">		Comments   <span class="type">int</span>           <span class="string">`yaml:&quot;comments&quot;`</span></span><br><span class="line">		Inaccurate <span class="type">bool</span>          <span class="string">`yaml:&quot;inaccurate&quot;`</span></span><br><span class="line">		Reports    []<span class="keyword">interface</span>&#123;&#125; <span class="string">`yaml:&quot;reports&quot;`</span></span><br><span class="line">	&#125; <span class="string">`yaml:&quot;Total&quot;`</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">func</span> <span class="title">StatisticalCode</span><span class="params">(codeDir <span class="type">string</span>)</span></span> (*CodeStatistic, <span class="type">error</span>) &#123;</span><br><span class="line">	<span class="keyword">var</span> stdout, stderr bytes.Buffer</span><br><span class="line">	cmd := exec.Command(<span class="string">&quot;tokei&quot;</span>, codeDir, <span class="string">&quot;--output&quot;</span>, <span class="string">&quot;json&quot;</span>)</span><br><span class="line">	cmd.Stdout = &amp;stdout <span class="comment">// 标准输出</span></span><br><span class="line">	cmd.Stderr = &amp;stderr <span class="comment">// 标准错误</span></span><br><span class="line">	cmd.Run()</span><br><span class="line"></span><br><span class="line">	codeStatistic = CodeStatistic&#123;&#125;</span><br><span class="line">	yaml.Unmarshal(stdout.Bytes(), &amp;codeStatistic)</span><br><span class="line">	<span class="keyword">return</span> <span class="literal">nil</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h2 id="相关链接"><a href="#相关链接" class="headerlink" title="相关链接"></a>相关链接</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/XAMPPRocky/tokei">https://github.com/XAMPPRocky/tokei</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/VulScanSpace/AST-Framework">https://github.com/VulScanSpace/AST-Framework</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/VulScanSpace/io.ast.plugins">https://github.com/VulScanSpace/io.ast.plugins</a></li>
+</ul>
+<p>进击的DevSecOps，持续分享SAST&#x2F;IAST&#x2F;RASP的技术原理及甲方落地实践。如果你对 SAST、IAST、RASP方向感兴趣，可以扫描下方二维码关注公众号，获得更及时的内容推送。</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/AST-Framework/" rel="tag"># AST-Framework</a>
+              <a href="/tags/SAST/" rel="tag"># SAST</a>
+              <a href="/tags/%E4%BB%A3%E7%A0%81%E5%88%86%E6%9E%90/" rel="tag"># 代码分析</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/%E5%A6%82%E4%BD%95%E5%8F%8D%E7%BC%96%E8%AF%91RPM%E5%8C%85.html" rel="prev" title="如何反编译RPM包">
+                  <i class="fa fa-angle-left"></i> 如何反编译RPM包
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/%E7%99%BD%E7%9B%92%E6%A3%80%E6%B5%8B%E5%B7%A5%E5%85%B7%E4%B9%8B%E8%B7%A8%E4%BA%8C%E4%B8%89%E6%96%B9%E5%8C%85%E6%A3%80%E6%B5%8B.html" rel="next" title="白盒检测工具之跨二三方包检测">
+                  白盒检测工具之跨二三方包检测 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2017 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">owefsad</span>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"owefsad/blog-comments","issue_term":"pathname","theme":"preferred-color-scheme"}</script>
+<script src="/js/third-party/comments/utterances.js" defer></script>
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+  <svg class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2"/>
+    <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/>
+  </svg>
+  <svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.8 13.2A8.6 8.6 0 1 1 10.8 3.2a6.7 6.7 0 0 0 10 10z"/>
+  </svg>
+</button>
+<script class="theme-toggle-script">
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+
+    function apply(mode) {
+      root.setAttribute('data-theme', mode);
+      root.style.colorScheme = mode;
+      btn.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', mode === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+    }
+
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('site-theme', next); } catch (e) {}
+      apply(next);
+    });
+
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (e) {
+      var stored = null;
+      try { stored = localStorage.getItem('site-theme'); } catch (err) {}
+      if (!stored) apply(e.matches ? 'dark' : 'light');
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  })();
+</script>
+
+</body>
+</html>

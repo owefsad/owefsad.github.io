@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b0a" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.svg">
+  <link rel="mask-icon" href="/images/favicon.svg" color="#f6f7f4">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"owefsad.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":260,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":false,"height":500},"language":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":"utterances","storage":true,"lazyload":false,"nav":null,"activeClass":"utterances"},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="Django提供了Paginator和ListView两个分页实现类，Paginator实现类支持设置每页大小、获取指定页码的数据，对页码的格式和范围做了容错处理，避免实现分页时编写重复的代码；ListView是对Paginator实现类的封装，使用queryset和paginate_by变量调用Paginator实现类，实现列表视图的分页。 Django中的默认分页可满足大部分的场景，但也存在一">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Django之优雅的使用分页">
+<meta property="og:url" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8%E5%88%86%E9%A1%B5.html">
+<meta property="og:site_name" content="owefsad">
+<meta property="og:description" content="Django提供了Paginator和ListView两个分页实现类，Paginator实现类支持设置每页大小、获取指定页码的数据，对页码的格式和范围做了容错处理，避免实现分页时编写重复的代码；ListView是对Paginator实现类的封装，使用queryset和paginate_by变量调用Paginator实现类，实现列表视图的分页。 Django中的默认分页可满足大部分的场景，但也存在一">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8%E5%88%86%E9%A1%B5/django_sample_pagination_1.png">
+<meta property="article:published_time" content="2021-02-04T15:19:03.000Z">
+<meta property="article:modified_time" content="2026-09-21T15:10:32.913Z">
+<meta property="article:author" content="owefsad">
+<meta property="article:tag" content="Python">
+<meta property="article:tag" content="Django">
+<meta property="article:tag" content="分页">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8%E5%88%86%E9%A1%B5/django_sample_pagination_1.png">
+
+
+<link rel="canonical" href="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8%E5%88%86%E9%A1%B5.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8%E5%88%86%E9%A1%B5.html","path":"Django之优雅的使用分页.html","title":"Django之优雅的使用分页"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Django之优雅的使用分页 | owefsad</title>
+  
+
+  <script src="/js/third-party/analytics/baidu-analytics.js" defer></script>
+  <script async src="https://hm.baidu.com/hm.js?2a72b138b6ef81ae123fcd18e91fa843"></script>
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+
+
+  
+
+
+
+
+<script class="theme-init">
+  (function () {
+    try {
+      var mode = localStorage.getItem('site-theme');
+      if (!mode) {
+        mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', mode);
+      document.documentElement.style.colorScheme = mode;
+    } catch (e) {}
+  })();
+</script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">owefsad</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">应用安全研究笔记</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section">首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section">归档</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section">分类</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section">标签</a></li><li class="menu-item menu-item-about"><a href="/resume/" rel="section">关于</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%80%E3%80%81Django%E4%B8%ADPaginator%E5%AE%9E%E7%8E%B0%E7%B1%BB%E7%9A%84%E7%94%A8%E6%B3%95"><span class="nav-number">1.</span> <span class="nav-text">一、Django中Paginator实现类的用法</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BA%8C%E3%80%81Django%E4%B8%ADPaginator%E5%AE%9E%E7%8E%B0%E7%B1%BB%E7%9A%84%E5%8E%9F%E7%90%86%E5%8F%8A%E4%BC%98%E7%BC%BA%E7%82%B9"><span class="nav-number">2.</span> <span class="nav-text">二、Django中Paginator实现类的原理及优缺点</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%89%E3%80%81Django%E4%B8%ADPaginator%E5%AE%9E%E7%8E%B0%E7%B1%BB%E7%9A%84%E4%BC%98%E5%8C%96%E5%8F%8A%E5%B0%81%E8%A3%85"><span class="nav-number">3.</span> <span class="nav-text">三、Django中Paginator实现类的优化及封装</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">4.</span> <span class="nav-text">四、参考资料</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="owefsad"
+      src="/uploads/avatar.svg">
+  <p class="site-author-name" itemprop="name">owefsad</p>
+  <div class="site-description" itemprop="description">分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">7</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">177</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/owefsad" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;owefsad" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1547147759@gmail.com" title="E-Mail → mailto:1547147759@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8%E5%88%86%E9%A1%B5.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/uploads/avatar.svg">
+      <meta itemprop="name" content="owefsad">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="owefsad">
+      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Django之优雅的使用分页 | owefsad">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Django之优雅的使用分页
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2021-02-04 23:19:03" itemprop="dateCreated datePublished" datetime="2021-02-04T23:19:03+08:00">2021-02-04</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/coding/" itemprop="url" rel="index"><span itemprop="name">coding</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>Django提供了<code>Paginator</code>和<code>ListView</code>两个分页实现类，<code>Paginator</code>实现类支持设置每页大小、获取指定页码的数据，对页码的格式和范围做了容错处理，避免实现分页时编写重复的代码；<code>ListView</code>是对<code>Paginator</code>实现类的封装，使用<code>queryset</code>和<code>paginate_by</code>变量调用<code>Paginator</code>实现类，实现列表视图的分页。</p>
+<p>Django中的默认分页可满足大部分的场景，但也存在一些不足，本文将分析Django中分页的实现原理、不足及改进方法。</p>
+<span id="more"></span>
+<h3 id="一、Django中Paginator实现类的用法"><a href="#一、Django中Paginator实现类的用法" class="headerlink" title="一、Django中Paginator实现类的用法"></a>一、Django中<code>Paginator</code>实现类的用法</h3><p>打开<a target="_blank" rel="noopener" href="https://github.com/exexute/django_sample">django_sample项目</a>，进入<code>django_sample</code>目录，创建<code>paginator_example</code>应用</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">python manage.py startapp <span class="string">&quot;paginator_example&quot;</span></span></span><br></pre></td></tr></table></figure>
+
+<p>向应用<code>paginator_example</code>的视图文件<code>views.py</code>中添加视图<strong>UserEndPoint</strong></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> json</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> django.contrib.auth.models <span class="keyword">import</span> User</span><br><span class="line"><span class="keyword">from</span> django.core.paginator <span class="keyword">import</span> Paginator</span><br><span class="line"><span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse</span><br><span class="line"><span class="keyword">from</span> django.core <span class="keyword">import</span> serializers</span><br><span class="line"></span><br><span class="line"><span class="comment"># Create your views here.</span></span><br><span class="line"><span class="keyword">from</span> django.views <span class="keyword">import</span> View</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">UserEndPoint</span>(<span class="title class_ inherited__">View</span>):</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get</span>(<span class="params">self, request</span>):</span><br><span class="line">        queryset = User.objects.<span class="built_in">all</span>()</span><br><span class="line"></span><br><span class="line">        page = request.GET.get(<span class="string">&#x27;page&#x27;</span>, <span class="number">1</span>)</span><br><span class="line">        page_size = request.GET.get(<span class="string">&#x27;pageSize&#x27;</span>, <span class="number">10</span>)</span><br><span class="line">        </span><br><span class="line">        <span class="comment"># 调用默认分页实现 Paginator</span></span><br><span class="line">        paginator = Paginator(queryset, per_page=page_size)</span><br><span class="line">        total = paginator.count</span><br><span class="line">        <span class="comment"># 获取指定页的数据，结果为queryset</span></span><br><span class="line">        data = paginator.get_page(page)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> JsonResponse(&#123;</span><br><span class="line">            <span class="string">&#x27;status&#x27;</span>: <span class="number">201</span>,</span><br><span class="line">            <span class="string">&#x27;data&#x27;</span>: json.loads(serializers.serialize(<span class="string">&#x27;json&#x27;</span>, data)),</span><br><span class="line">            <span class="string">&#x27;total&#x27;</span>: total</span><br><span class="line">        &#125;)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p>向应用<code>paginator_example</code>中添加路由文件<code>urls.py</code>并配置<code>UserEndPoint</code>视图的路由</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> django.urls <span class="keyword">import</span> path</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> paginator_example.views <span class="keyword">import</span> UserEndPoint</span><br><span class="line"></span><br><span class="line">urlpatterns = [</span><br><span class="line">    path(<span class="string">&#x27;users&#x27;</span>, UserEndPoint.as_view())</span><br><span class="line">]</span><br></pre></td></tr></table></figure>
+
+<p>启动django服务后，访问<code>UserEndPoint</code>视图的<a target="_blank" rel="noopener" href="http://127.0.0.1:8000/paginator/users?page=2&pageSize=5">地址</a></p>
+<p><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8%E5%88%86%E9%A1%B5/django_sample_pagination_1.png" alt="访问分页视图"></p>
+<h3 id="二、Django中Paginator实现类的原理及优缺点"><a href="#二、Django中Paginator实现类的原理及优缺点" class="headerlink" title="二、Django中Paginator实现类的原理及优缺点"></a>二、Django中<code>Paginator</code>实现类的原理及优缺点</h3><p><strong>1. 分页实现类的实现原理</strong><br>分页实现类不仅可以对<code>queryset</code>进行分页，凡事具有<code>count</code>方法、<code>len</code>方法的对象都可以使用<code>Paginator</code>进行分页。</p>
+<p>针对<code>queryset</code>分页时，会进行两次数据库的查询，分别查询数据的总量和指定分页的数据；分页的具体实现代码如下</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">get_page</span>(<span class="params">self, number</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">    Return a valid page, even if the page argument isn&#x27;t a number or isn&#x27;t</span></span><br><span class="line"><span class="string">    in range.</span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">try</span>:</span><br><span class="line">        number = <span class="variable language_">self</span>.validate_number(number)</span><br><span class="line">    <span class="keyword">except</span> PageNotAnInteger:</span><br><span class="line">        number = <span class="number">1</span></span><br><span class="line">    <span class="keyword">except</span> EmptyPage:</span><br><span class="line">        number = <span class="variable language_">self</span>.num_pages</span><br><span class="line">    <span class="keyword">return</span> <span class="variable language_">self</span>.page(number)</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">page</span>(<span class="params">self, number</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;Return a Page object for the given 1-based page number.&quot;&quot;&quot;</span></span><br><span class="line">    number = <span class="variable language_">self</span>.validate_number(number)</span><br><span class="line">    bottom = (number - <span class="number">1</span>) * <span class="variable language_">self</span>.per_page</span><br><span class="line">    top = bottom + <span class="variable language_">self</span>.per_page</span><br><span class="line">    <span class="keyword">if</span> top + <span class="variable language_">self</span>.orphans &gt;= <span class="variable language_">self</span>.count:</span><br><span class="line">        top = <span class="variable language_">self</span>.count</span><br><span class="line">    <span class="keyword">return</span> <span class="variable language_">self</span>._get_page(<span class="variable language_">self</span>.object_list[bottom:top], number, <span class="variable language_">self</span>)</span><br></pre></td></tr></table></figure>
+<p>调用<code>get_page</code>方法时，首先检查所获取的分页页码格式是否正确，如果<strong>number</strong>小于1或大于最大页数，number将被设置为最大页码数，如果<strong>number</strong>不是整型，将被设置为1，然后调用<code>page</code>方法获取数据；如果直接调用<code>page</code>方法，则需要自己处理<strong>number</strong>数据有效性验证方法<code>validate_number</code>抛出的异常；</p>
+<p><code>page</code>方法中，首先计算出分页查询条件中的数据，当调用<code>self.count</code>属性时，执行<strong>数据的总量</strong>的查询语句；然后利用<strong>分片</strong>对<code>queryset</code>进行分片，此时，执行<strong>分页查询</strong>的sql语句</p>
+<p>然后，调用<code>_get_page</code>方法，根据分页后的数据创建<code>Page</code>类的实例化对象，用于后续的操作。</p>
+<p><strong>2. Paginator实现类的优点</strong></p>
+<ul>
+<li>验证页码和<code>per_page</code>是否为整型，不需要自己做额外的验证和转换</li>
+<li>兼容处理：如果当前页码非整形，默认展示第一页；如果当前页码超过最大页，默认展示最后一页</li>
+<li>使用简单，方便</li>
+</ul>
+<p><strong>3. 🉑️优化方向</strong></p>
+<ul>
+<li>增加<code>per_page</code>最大值的限制</li>
+<li>从<code>request</code>对象中获取分页参数，避免外部获取，减少代码冗余</li>
+</ul>
+<h3 id="三、Django中Paginator实现类的优化及封装"><a href="#三、Django中Paginator实现类的优化及封装" class="headerlink" title="三、Django中Paginator实现类的优化及封装"></a>三、Django中<code>Paginator</code>实现类的优化及封装</h3><p>在应用<code>paginator_example</code>中创建<strong>paginator.py</strong>文件，编写分页实现类<code>CustomPaginator</code></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> django.core.paginator <span class="keyword">import</span> Paginator</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> django_sample.settings <span class="keyword">import</span> PAGINATOR</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">CustomPaginator</span>(<span class="title class_ inherited__">Paginator</span>):</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, request, object_list, per_page=<span class="literal">None</span>, orphans=<span class="number">0</span>, allow_empty_first_page=<span class="literal">True</span></span>):</span><br><span class="line">        <span class="variable language_">self</span>.request = request</span><br><span class="line">        per_page = request.GET.get(PAGINATOR.get(<span class="string">&#x27;page_size&#x27;</span>))</span><br><span class="line">        <span class="built_in">super</span>().__init__(object_list, per_page, orphans, allow_empty_first_page)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_page</span>(<span class="params">self</span>):</span><br><span class="line">        page = <span class="variable language_">self</span>.request.GET.get(PAGINATOR.get(<span class="string">&#x27;page&#x27;</span>), <span class="number">1</span>)</span><br><span class="line">        <span class="keyword">if</span> <span class="variable language_">self</span>.per_page &gt; PAGINATOR.get(<span class="string">&#x27;max_page_size&#x27;</span>):</span><br><span class="line">            <span class="variable language_">self</span>.per_page = PAGINATOR.get(<span class="string">&#x27;max_page_size&#x27;</span>)</span><br><span class="line">        <span class="keyword">return</span> <span class="built_in">super</span>().get_page(number=page)</span><br></pre></td></tr></table></figure>
+
+<p>上述实现类增加了直接从request对象中获取<code>per_page</code>和<code>page</code>，减少重复获取页码和每页大小的代码；增加<code>pre_page</code>最大值的验证，避免大量数据查询导致数据库性能下降。</p>
+<p>使用上述实现类时，只需要在项目<code>django_sample</code>的<code>settings</code>模块&#x2F;文件中增加分页配置，如下</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">PAGINATOR = &#123;</span><br><span class="line">    <span class="string">&#x27;max_page_size&#x27;</span>: <span class="number">100</span>,</span><br><span class="line">    <span class="string">&#x27;page&#x27;</span>: <span class="string">&#x27;page&#x27;</span>,</span><br><span class="line">    <span class="string">&#x27;page_size&#x27;</span>: <span class="string">&#x27;pageSize&#x27;</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>然后，在视图中调用分页类<code>CustomPaginator</code>即可</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> json</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> django.contrib.auth.models <span class="keyword">import</span> User</span><br><span class="line"><span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse</span><br><span class="line"><span class="keyword">from</span> django.core <span class="keyword">import</span> serializers</span><br><span class="line"></span><br><span class="line"><span class="comment"># Create your views here.</span></span><br><span class="line"><span class="keyword">from</span> django.views <span class="keyword">import</span> View</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> paginator_example.paginator <span class="keyword">import</span> CustomPaginator</span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">UserV2EndPoint</span>(<span class="title class_ inherited__">View</span>):</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get</span>(<span class="params">self, request</span>):</span><br><span class="line">        queryset = User.objects.<span class="built_in">all</span>()</span><br><span class="line">        paginator = CustomPaginator(request, queryset)</span><br><span class="line">        data = paginator.get_page()</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> JsonResponse(&#123;</span><br><span class="line">            <span class="string">&#x27;status&#x27;</span>: <span class="number">201</span>,</span><br><span class="line">            <span class="string">&#x27;data&#x27;</span>: json.loads(serializers.serialize(<span class="string">&#x27;json&#x27;</span>, data)),</span><br><span class="line">        &#125;)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>视图<code>UserV2EndPoint</code>与<code>UserEndPoint</code>相比，代码量减少，而且更加的清晰。</p>
+<p><strong>分页的最佳实践</strong></p>
+<ol>
+<li>分页实现类<code>Paginator</code>中存在page和per_page的数据类型验证，不需要在视图中进行额外的验证</li>
+<li>分页实现类<code>Paginator</code>中未限制每页的最大数量，如果查询的数据量过大，可能导致数据库挂掉，需要在视图中限制每页的最大数量</li>
+<li>可重写视图<code>View</code>，增加分页方法，进一步减少视图文件中的代码量，同时也更加方便后续的维护</li>
+</ol>
+<h3 id="四、参考资料"><a href="#四、参考资料" class="headerlink" title="四、参考资料"></a>四、参考资料</h3><ul>
+<li><a target="_blank" rel="noopener" href="https://docs.djangoproject.com/en/3.1/topics/pagination/">https://docs.djangoproject.com/en/3.1/topics/pagination/</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/exexute/django_sample">django_sample项目代码</a></li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/Python/" rel="tag"># Python</a>
+              <a href="/tags/Django/" rel="tag"># Django</a>
+              <a href="/tags/%E5%88%86%E9%A1%B5/" rel="tag"># 分页</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging.html" rel="prev" title="Django之优雅的使用logging">
+                  <i class="fa fa-angle-left"></i> Django之优雅的使用logging
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/%E6%B4%9E%E6%80%81IAST-%E8%87%AA%E5%8A%A8%E6%A3%80%E6%B5%8BS2-001.html" rel="next" title="洞态IAST-自动检测S2-001">
+                  洞态IAST-自动检测S2-001 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2017 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">owefsad</span>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"owefsad/blog-comments","issue_term":"pathname","theme":"preferred-color-scheme"}</script>
+<script src="/js/third-party/comments/utterances.js" defer></script>
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+  <svg class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2"/>
+    <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/>
+  </svg>
+  <svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.8 13.2A8.6 8.6 0 1 1 10.8 3.2a6.7 6.7 0 0 0 10 10z"/>
+  </svg>
+</button>
+<script class="theme-toggle-script">
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+
+    function apply(mode) {
+      root.setAttribute('data-theme', mode);
+      root.style.colorScheme = mode;
+      btn.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', mode === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+    }
+
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('site-theme', next); } catch (e) {}
+      apply(next);
+    });
+
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (e) {
+      var stored = null;
+      try { stored = localStorage.getItem('site-theme'); } catch (err) {}
+      if (!stored) apply(e.matches ? 'dark' : 'light');
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  })();
+</script>
+
+</body>
+</html>

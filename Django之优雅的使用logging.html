@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b0a" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.svg">
+  <link rel="mask-icon" href="/images/favicon.svg" color="#f6f7f4">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"owefsad.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":260,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":false,"height":500},"language":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":"utterances","storage":true,"lazyload":false,"nav":null,"activeClass":"utterances"},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="Django默认使用python内置的logging模块来记录日志，其内置的日志处理模块实现了常用的日志处理功能，帮助开发者快速的使用日志功能，让开发者专注于编写业务逻辑代码，本文介绍如何在Django中优雅的处理日志。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Django之优雅的使用logging">
+<meta property="og:url" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging.html">
+<meta property="og:site_name" content="owefsad">
+<meta property="og:description" content="Django默认使用python内置的logging模块来记录日志，其内置的日志处理模块实现了常用的日志处理功能，帮助开发者快速的使用日志功能，让开发者专注于编写业务逻辑代码，本文介绍如何在Django中优雅的处理日志。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_1.png">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_2.png">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_3.png">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_4.png">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_5.png">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_6.png">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_7.png">
+<meta property="og:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_8.png">
+<meta property="article:published_time" content="2021-01-30T23:17:38.000Z">
+<meta property="article:modified_time" content="2026-09-21T15:10:32.908Z">
+<meta property="article:author" content="owefsad">
+<meta property="article:tag" content="Python">
+<meta property="article:tag" content="Django">
+<meta property="article:tag" content="logging">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_1.png">
+
+
+<link rel="canonical" href="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging.html","path":"Django之优雅的使用logging.html","title":"Django之优雅的使用logging"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Django之优雅的使用logging | owefsad</title>
+  
+
+  <script src="/js/third-party/analytics/baidu-analytics.js" defer></script>
+  <script async src="https://hm.baidu.com/hm.js?2a72b138b6ef81ae123fcd18e91fa843"></script>
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+
+
+  
+
+
+
+
+<script class="theme-init">
+  (function () {
+    try {
+      var mode = localStorage.getItem('site-theme');
+      if (!mode) {
+        mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', mode);
+      document.documentElement.style.colorScheme = mode;
+    } catch (e) {}
+  })();
+</script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">owefsad</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">应用安全研究笔记</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section">首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section">归档</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section">分类</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section">标签</a></li><li class="menu-item menu-item-about"><a href="/resume/" rel="section">关于</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA%E5%B9%B6%E5%88%9D%E5%A7%8B%E5%8C%96%E9%A1%B9%E7%9B%AE"><span class="nav-number">1.</span> <span class="nav-text">创建并初始化项目</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%97%A5%E5%BF%97%E7%9A%84%E5%9F%BA%E6%9C%AC%E9%85%8D%E7%BD%AE"><span class="nav-number">2.</span> <span class="nav-text">日志的基本配置</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%97%A5%E5%BF%97%E5%86%99%E5%85%A5%E6%96%87%E4%BB%B6"><span class="nav-number">3.</span> <span class="nav-text">日志写入文件</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Django%E4%B8%AD%E5%86%85%E7%BD%AE%E7%9A%84logger"><span class="nav-number">4.</span> <span class="nav-text">Django中内置的logger</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Django%E6%8F%90%E4%BE%9B%E7%9A%84%E6%9B%B4%E5%A4%9A%E6%97%A5%E5%BF%97%E9%85%8D%E7%BD%AE"><span class="nav-number">5.</span> <span class="nav-text">Django提供的更多日志配置</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="owefsad"
+      src="/uploads/avatar.svg">
+  <p class="site-author-name" itemprop="name">owefsad</p>
+  <div class="site-description" itemprop="description">分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">7</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">177</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/owefsad" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;owefsad" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1547147759@gmail.com" title="E-Mail → mailto:1547147759@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/uploads/avatar.svg">
+      <meta itemprop="name" content="owefsad">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="owefsad">
+      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Django之优雅的使用logging | owefsad">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Django之优雅的使用logging
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2021-01-31 07:17:38" itemprop="dateCreated datePublished" datetime="2021-01-31T07:17:38+08:00">2021-01-31</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/coding/" itemprop="url" rel="index"><span itemprop="name">coding</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>Django默认使用python内置的logging模块来记录日志，其内置的日志处理模块实现了常用的日志处理功能，帮助开发者快速的使用日志功能，让开发者专注于编写业务逻辑代码，本文介绍如何在Django中优雅的处理日志。</p>
+<span id="more"></span>
+<p>Django中使用python内置的logging模块来记录日志，因此，我们可以直接在Django中使用logging的日志功能，包括：</p>
+<ul>
+<li>日志输出到文件</li>
+<li>日志输出到流</li>
+<li>远程输出日志至tcp sockets</li>
+<li>远程输出日志到UDP sockets</li>
+<li>远程输出日志到邮件地址</li>
+<li>日志输出到syslog</li>
+<li>远程输出日志到Windows NT&#x2F;2000&#x2F;XP的事件日志</li>
+<li>日志输出到内存中的制定buffer</li>
+<li>通过”GET”或”POST”远程输出到HTTP服务器</li>
+</ul>
+<p>为了更好的处理程序中出现的异常情况，需要记录日志并发送至统一的日志管理平台，目前标准的日志记录方案之一是<code>file + filebeat + ELK</code>，本文不对该方案做任何介绍，仅介绍django项目中如何记录日志。</p>
+<h2 id="创建并初始化项目"><a href="#创建并初始化项目" class="headerlink" title="创建并初始化项目"></a>创建并初始化项目</h2><p>创建Django项目：<code>django-admin startproject django_sample</code>，目录结构如图<br><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_1.png" alt="创建项目"></p>
+<p>进入项目目录，安装django依赖项：<code>pip install django</code>，如图<br><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_2.png" alt="安装依赖"></p>
+<p>安装django app：<code>python manage.py startapp log_sample_normal</code>，如图<br><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_3.png" alt="创建app"></p>
+<p>创建视图：打开<code>log_sample_normal/views.py</code>文件，写入如下代码</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse</span><br><span class="line"><span class="keyword">from</span> django.views <span class="keyword">import</span> View</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">SampleLogEndPoint</span>(<span class="title class_ inherited__">View</span>):</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get</span>(<span class="params">self, request</span>):</span><br><span class="line">        <span class="keyword">return</span> JsonResponse(&#123;<span class="string">&#x27;status&#x27;</span>: <span class="number">201</span>, <span class="string">&#x27;msg&#x27;</span>: <span class="string">&#x27;success&#x27;</span>&#125;)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p>为了访问上述视图，需要创建url到视图文件的路由，首先，创建<code>log_sample_normal/urls.py</code>文件，写入如下代码</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> django.urls <span class="keyword">import</span> path</span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> log_sample_normal.views <span class="keyword">import</span> SampleLogEndPoint</span><br><span class="line"></span><br><span class="line">urlpatterns = [</span><br><span class="line">    path(<span class="string">&#x27;sample_log&#x27;</span>, SampleLogEndPoint.as_view())</span><br><span class="line">]</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>上述代码创建了app内部<code>sample_log</code>到视图<code>SampleLogEndPoint</code>之间的映射，接下来，我们将<code>urlpatterns</code>注册到项目<code>django_sample</code>中。</p>
+<p>打开<code>django_sample/urls.py</code>文件，添加如下代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> django.contrib <span class="keyword">import</span> admin</span><br><span class="line"><span class="keyword">from</span> django.urls <span class="keyword">import</span> path</span><br><span class="line"><span class="comment"># 新增该行代码</span></span><br><span class="line"><span class="keyword">from</span> django.urls <span class="keyword">import</span> include</span><br><span class="line"></span><br><span class="line">urlpatterns = [</span><br><span class="line">    path(<span class="string">&#x27;admin/&#x27;</span>, admin.site.urls),</span><br><span class="line">    <span class="comment"># 新增该行代码</span></span><br><span class="line">    path(<span class="string">&#x27;log/&#x27;</span>, include(<span class="string">&#x27;log_sample_normal.urls&#x27;</span>)),</span><br><span class="line">]</span><br></pre></td></tr></table></figure>
+<p>目前为止，已经完成了项目的基础配置，接下来，启动django项目并尝试访问创建的视图：<code>python manage.py runserver</code><br><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_4.png" alt="启动项目"></p>
+<p>访问视图，结果如下<br><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_5.png" alt="访问视图"></p>
+<h2 id="日志的基本配置"><a href="#日志的基本配置" class="headerlink" title="日志的基本配置"></a>日志的基本配置</h2><p>django中默认的日志配置位于<code>django/utils/log.py</code>文件中，Django项目在启动时，调用该文件的<code>configure_logging</code>方法并传入<code>django_sample.settings</code>包中的<code>LOGGING</code>字段作为<code>logging_settings</code>参数，格式为dict。</p>
+<p>因此，只需要在<code>django_sample.setting</code>包中配置<code>LOGGING</code>字段即可。为了避免<code>django_sample/settings.py</code>文件过大导致配置文件难以维护，我们将<code>django_sample/settings.py</code>文件改为<code>django_sample/settings</code>包，默认配置放入<code>django.py</code>文件，日志相关的配置放入<code>logging.py</code>文件，如下：<br><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_6.png" alt="访问视图"></p>
+<p>创建<code>django_sample/settings/logging.py</code>文件并写入配置</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">LOGGING = &#123;</span><br><span class="line">    <span class="string">&#x27;version&#x27;</span>: <span class="number">1</span>,</span><br><span class="line">    <span class="string">&#x27;disable_existing_loggers&#x27;</span>: <span class="literal">False</span>,</span><br><span class="line">    <span class="string">&#x27;handlers&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;console&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;class&#x27;</span>: <span class="string">&#x27;logging.StreamHandler&#x27;</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;root&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;handlers&#x27;</span>: [<span class="string">&#x27;console&#x27;</span>],</span><br><span class="line">        <span class="string">&#x27;level&#x27;</span>: <span class="string">&#x27;WARNING&#x27;</span>,</span><br><span class="line">    &#125;,</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>将<code>django_sample/settings/django.py</code>和<code>django_sample/settings/logging.py</code>下的配置导入setting包的<code>__init__.py</code>文件<br><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_7.png" alt="setting包配置"></p>
+<h2 id="日志写入文件"><a href="#日志写入文件" class="headerlink" title="日志写入文件"></a>日志写入文件</h2><p>logging中存在很多handler，可根据需要进行配置和调用，此处以写入固定大小的文件为例。</p>
+<p>在<code>logs/sample_log.log</code>文件中创建<code>file</code>handler并创建<code>sample_log</code>的logger</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line">LOGGING = &#123;</span><br><span class="line">    <span class="string">&#x27;version&#x27;</span>: <span class="number">1</span>,</span><br><span class="line">    <span class="string">&#x27;disable_existing_loggers&#x27;</span>: <span class="literal">False</span>,</span><br><span class="line">    <span class="string">&#x27;handlers&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;console&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;class&#x27;</span>: <span class="string">&#x27;logging.StreamHandler&#x27;</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">        <span class="string">&#x27;file&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;class&#x27;</span>: <span class="string">&#x27;logging.handlers.RotatingFileHandler&#x27;</span>,</span><br><span class="line">            <span class="string">&#x27;filename&#x27;</span>: <span class="string">&#x27;logs/sample_log.log&#x27;</span>,</span><br><span class="line">            <span class="string">&#x27;backupCount&#x27;</span>: <span class="number">5</span>,</span><br><span class="line">            <span class="string">&#x27;maxBytes&#x27;</span>: <span class="number">128</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;root&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;handlers&#x27;</span>: [<span class="string">&#x27;console&#x27;</span>],</span><br><span class="line">        <span class="string">&#x27;level&#x27;</span>: <span class="string">&#x27;WARNING&#x27;</span>,</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;loggers&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;sample_log&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;handlers&#x27;</span>: [<span class="string">&#x27;file&#x27;</span>],</span><br><span class="line">            <span class="string">&#x27;level&#x27;</span>: <span class="string">&#x27;INFO&#x27;</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>在视图<code>SampleLogEndPoint</code>中获取<code>sample_log</code>的logger实例并记录日志</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> django.http <span class="keyword">import</span> JsonResponse</span><br><span class="line"><span class="keyword">from</span> django.views <span class="keyword">import</span> View</span><br><span class="line"><span class="comment"># 增加该行</span></span><br><span class="line"><span class="keyword">import</span> logging</span><br><span class="line"><span class="comment"># 增加该行</span></span><br><span class="line">logger = logging.getLogger(<span class="string">&#x27;sample_log&#x27;</span>)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">SampleLogEndPoint</span>(<span class="title class_ inherited__">View</span>):</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get</span>(<span class="params">self, request</span>):</span><br><span class="line">        <span class="comment"># 增加该行</span></span><br><span class="line">        logger.info(<span class="string">&#x27;access to SampleLogEndPoint&#x27;</span>)</span><br><span class="line">        <span class="keyword">return</span> JsonResponse(&#123;<span class="string">&#x27;status&#x27;</span>: <span class="number">201</span>, <span class="string">&#x27;msg&#x27;</span>: <span class="string">&#x27;success&#x27;</span>&#125;)</span><br></pre></td></tr></table></figure>
+
+<p>访问<code>http://127.0.0.1:8000/log/sample_log</code>触发日志，生成文件<br><img src="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8logging/django_log_sample_8.png" alt="日志秀文件"></p>
+<h2 id="Django中内置的logger"><a href="#Django中内置的logger" class="headerlink" title="Django中内置的logger"></a>Django中内置的logger</h2><p>Django中预定义了<code>django</code>和<code>django.server</code>两个日志记录器，所有<code>django.*</code>的日志记录器记录的日志将由<code>django</code>处理。</p>
+<p><strong>django.request ¶</strong><br>该logger记录与处理HTTP请求相关的信息，包括状态码<code>5xx</code>和<code>4xx</code></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">http_method_not_allowed</span>(<span class="params">self, request, *args, **kwargs</span>):</span><br><span class="line">    logger.warning(</span><br><span class="line">        <span class="string">&#x27;Method Not Allowed (%s): %s&#x27;</span>, request.method, request.path,</span><br><span class="line">        extra=&#123;<span class="string">&#x27;status_code&#x27;</span>: <span class="number">405</span>, <span class="string">&#x27;request&#x27;</span>: request&#125;</span><br><span class="line">    )</span><br><span class="line"><span class="keyword">return</span> HttpResponseNotAllowed(<span class="variable language_">self</span>._allowed_methods())</span><br></pre></td></tr></table></figure>
+
+<p><strong>django.server ¶</strong><br>处理<code>runserver</code>启动的服务器接收到的HTTP请求相关的日志信息，5XX为<code>error</code>信息、4xx为<code>warn</code>信息，其它的为<code>info</code>信息。如果想要<strong>保存访问日志</strong>到文件中，可在<code>django_sample/settings/logging.py</code>文件中创建如下日志配置</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> django.utils.log <span class="keyword">import</span> DEFAULT_LOGGING</span><br><span class="line"></span><br><span class="line">LOGGING = &#123;</span><br><span class="line">    <span class="string">&#x27;version&#x27;</span>: <span class="number">1</span>,</span><br><span class="line">    <span class="string">&#x27;disable_existing_loggers&#x27;</span>: <span class="literal">False</span>,</span><br><span class="line">    <span class="string">&#x27;formatters&#x27;</span>: &#123;</span><br><span class="line">        <span class="comment"># 覆盖django.server的format</span></span><br><span class="line">        <span class="string">&#x27;django.server&#x27;</span>: DEFAULT_LOGGING[<span class="string">&#x27;formatters&#x27;</span>][<span class="string">&#x27;django.server&#x27;</span>]</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;handlers&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;console&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;class&#x27;</span>: <span class="string">&#x27;logging.StreamHandler&#x27;</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">        <span class="string">&#x27;file&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;class&#x27;</span>: <span class="string">&#x27;logging.handlers.RotatingFileHandler&#x27;</span>,</span><br><span class="line">            <span class="string">&#x27;filename&#x27;</span>: <span class="string">&#x27;logs/sample_log.log&#x27;</span>,</span><br><span class="line">            <span class="string">&#x27;backupCount&#x27;</span>: <span class="number">5</span>,</span><br><span class="line">            <span class="string">&#x27;maxBytes&#x27;</span>: <span class="number">128</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">        <span class="comment"># 覆盖django.server的handler</span></span><br><span class="line">        <span class="string">&#x27;django.server&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;level&#x27;</span>: <span class="string">&#x27;INFO&#x27;</span>,</span><br><span class="line">            <span class="string">&#x27;class&#x27;</span>: <span class="string">&#x27;logging.handlers.RotatingFileHandler&#x27;</span>,</span><br><span class="line">            <span class="string">&#x27;filename&#x27;</span>: <span class="string">&#x27;logs/access.log&#x27;</span>,</span><br><span class="line">            <span class="string">&#x27;backupCount&#x27;</span>: <span class="number">5</span>,</span><br><span class="line">            <span class="string">&#x27;maxBytes&#x27;</span>: <span class="number">1024</span> * <span class="number">5</span>,</span><br><span class="line">            <span class="string">&#x27;formatter&#x27;</span>: <span class="string">&#x27;django.server&#x27;</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;root&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;handlers&#x27;</span>: [<span class="string">&#x27;console&#x27;</span>],</span><br><span class="line">        <span class="string">&#x27;level&#x27;</span>: <span class="string">&#x27;WARNING&#x27;</span>,</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;loggers&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;sample_log&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;handlers&#x27;</span>: [<span class="string">&#x27;file&#x27;</span>],</span><br><span class="line">            <span class="string">&#x27;level&#x27;</span>: <span class="string">&#x27;INFO&#x27;</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">        <span class="comment"># 覆盖默认django.server的logger</span></span><br><span class="line">        <span class="string">&#x27;django.server&#x27;</span>: &#123;</span><br><span class="line">            <span class="string">&#x27;handlers&#x27;</span>: [<span class="string">&#x27;django.server&#x27;</span>],</span><br><span class="line">            <span class="string">&#x27;level&#x27;</span>: <span class="string">&#x27;INFO&#x27;</span>,</span><br><span class="line">            <span class="string">&#x27;propagate&#x27;</span>: <span class="literal">False</span>,</span><br><span class="line">        &#125;,</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><strong>django.template ¶</strong><br>记录与Django模版渲染相关的日志，由于模板很少被用到，因此不进行该logger的分析。</p>
+<p><strong>django.db.backends ¶</strong><br>记录代码与数据库交互相关的日志，主要是执行的sql语句、查询参数及sql执行时间，但是不包括ORM框架初始化(e.g. SET TIMEZONE)或事务管理查询(e.g. BEGIN, COMMIT, and ROLLBACK)，如果需要查看这些日志，需要在数据库打开查询日志。</p>
+<p>该日志只有在<code>Debug=True</code>时，才会被打印，实现代码在<code>django/db/backends/utils.py</code>文件中</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@contextmanager</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">debug_sql</span>(<span class="params">self, sql=<span class="literal">None</span>, params=<span class="literal">None</span>, use_last_executed_query=<span class="literal">False</span>, many=<span class="literal">False</span></span>):</span><br><span class="line">    start = time.monotonic()</span><br><span class="line">    <span class="keyword">try</span>:</span><br><span class="line">        <span class="keyword">yield</span></span><br><span class="line">    <span class="keyword">finally</span>:</span><br><span class="line">        stop = time.monotonic()</span><br><span class="line">        duration = stop - start</span><br><span class="line">        <span class="keyword">if</span> use_last_executed_query:</span><br><span class="line">            sql = <span class="variable language_">self</span>.db.ops.last_executed_query(<span class="variable language_">self</span>.cursor, sql, params)</span><br><span class="line">        <span class="keyword">try</span>:</span><br><span class="line">            times = <span class="built_in">len</span>(params) <span class="keyword">if</span> many <span class="keyword">else</span> <span class="string">&#x27;&#x27;</span></span><br><span class="line">        <span class="keyword">except</span> TypeError:</span><br><span class="line">            <span class="comment"># params could be an iterator.</span></span><br><span class="line">            times = <span class="string">&#x27;?&#x27;</span></span><br><span class="line">        <span class="variable language_">self</span>.db.queries_log.append(&#123;</span><br><span class="line">            <span class="string">&#x27;sql&#x27;</span>: <span class="string">&#x27;%s times: %s&#x27;</span> % (times, sql) <span class="keyword">if</span> many <span class="keyword">else</span> sql,</span><br><span class="line">            <span class="string">&#x27;time&#x27;</span>: <span class="string">&#x27;%.3f&#x27;</span> % duration,</span><br><span class="line">        &#125;)</span><br><span class="line">        logger.debug(</span><br><span class="line">            <span class="string">&#x27;(%.3f) %s; args=%s&#x27;</span>,</span><br><span class="line">            duration,</span><br><span class="line">            sql,</span><br><span class="line">            params,</span><br><span class="line">            extra=&#123;<span class="string">&#x27;duration&#x27;</span>: duration, <span class="string">&#x27;sql&#x27;</span>: sql, <span class="string">&#x27;params&#x27;</span>: params&#125;,</span><br><span class="line">        )</span><br></pre></td></tr></table></figure>
+
+<p><em><em>django.security.</em> ¶</em>*<br>当发生应用安全相关的异常时，调用该日志记录器记录日志，这里不进行深入分析。</p>
+<p><strong>django.db.backends.schema ¶</strong><br>migrations框架在进行原数据操作时，调用该日志记录器记录日志。</p>
+<h2 id="Django提供的更多日志配置"><a href="#Django提供的更多日志配置" class="headerlink" title="Django提供的更多日志配置"></a>Django提供的更多日志配置</h2><p>Django提供了<code>AdminEmailHandler</code>日志处理器，该日志处理将发送日志数据到站点管理员的邮箱，默认情况下，<code>django.*</code>下所有<code>ERROR</code>或<code>CRITICAL</code>的日志都将调用该日志记录器记录日志。</p>
+<p>更多日志相关文档可参考<a target="_blank" rel="noopener" href="https://docs.djangoproject.com/en/3.1/topics/logging/">官方文档</a></p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/Python/" rel="tag"># Python</a>
+              <a href="/tags/Django/" rel="tag"># Django</a>
+              <a href="/tags/logging/" rel="tag"># logging</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/django%E4%B9%8B%E8%87%AA%E5%AE%9A%E4%B9%89TokenAuthentication%E5%AE%9E%E7%8E%B0CSRF%E9%98%B2%E5%BE%A1.html" rel="prev" title="DjangoRestFramework认证之自定义TokenAuthentication实现CSRF防御">
+                  <i class="fa fa-angle-left"></i> DjangoRestFramework认证之自定义TokenAuthentication实现CSRF防御
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/Django%E4%B9%8B%E4%BC%98%E9%9B%85%E7%9A%84%E4%BD%BF%E7%94%A8%E5%88%86%E9%A1%B5.html" rel="next" title="Django之优雅的使用分页">
+                  Django之优雅的使用分页 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2017 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">owefsad</span>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"owefsad/blog-comments","issue_term":"pathname","theme":"preferred-color-scheme"}</script>
+<script src="/js/third-party/comments/utterances.js" defer></script>
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+  <svg class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2"/>
+    <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/>
+  </svg>
+  <svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.8 13.2A8.6 8.6 0 1 1 10.8 3.2a6.7 6.7 0 0 0 10 10z"/>
+  </svg>
+</button>
+<script class="theme-toggle-script">
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+
+    function apply(mode) {
+      root.setAttribute('data-theme', mode);
+      root.style.colorScheme = mode;
+      btn.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', mode === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+    }
+
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('site-theme', next); } catch (e) {}
+      apply(next);
+    });
+
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (e) {
+      var stored = null;
+      try { stored = localStorage.getItem('site-theme'); } catch (err) {}
+      if (!stored) apply(e.matches ? 'dark' : 'light');
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  })();
+</script>
+
+</body>
+</html>

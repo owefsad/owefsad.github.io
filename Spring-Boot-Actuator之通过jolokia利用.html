@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b0a" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.svg">
+  <link rel="mask-icon" href="/images/favicon.svg" color="#f6f7f4">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"owefsad.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":260,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":false,"height":500},"language":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":"utterances","storage":true,"lazyload":false,"nav":null,"activeClass":"utterances"},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="状态: 更新中">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Spring Boot Actuator之jolokia利用">
+<meta property="og:url" content="https://owefsad.github.io/Spring-Boot-Actuator%E4%B9%8B%E9%80%9A%E8%BF%87jolokia%E5%88%A9%E7%94%A8.html">
+<meta property="og:site_name" content="owefsad">
+<meta property="og:description" content="状态: 更新中">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2020-10-11T14:21:19.000Z">
+<meta property="article:modified_time" content="2026-09-21T15:10:32.976Z">
+<meta property="article:author" content="owefsad">
+<meta property="article:tag" content="actuator">
+<meta property="article:tag" content="MBeans">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://owefsad.github.io/Spring-Boot-Actuator%E4%B9%8B%E9%80%9A%E8%BF%87jolokia%E5%88%A9%E7%94%A8.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://owefsad.github.io/Spring-Boot-Actuator%E4%B9%8B%E9%80%9A%E8%BF%87jolokia%E5%88%A9%E7%94%A8.html","path":"Spring-Boot-Actuator之通过jolokia利用.html","title":"Spring Boot Actuator之jolokia利用"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Spring Boot Actuator之jolokia利用 | owefsad</title>
+  
+
+  <script src="/js/third-party/analytics/baidu-analytics.js" defer></script>
+  <script async src="https://hm.baidu.com/hm.js?2a72b138b6ef81ae123fcd18e91fa843"></script>
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+
+
+  
+
+
+
+
+<script class="theme-init">
+  (function () {
+    try {
+      var mode = localStorage.getItem('site-theme');
+      if (!mode) {
+        mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', mode);
+      document.documentElement.style.colorScheme = mode;
+    } catch (e) {}
+  })();
+</script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">owefsad</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">应用安全研究笔记</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section">首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section">归档</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section">分类</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section">标签</a></li><li class="menu-item menu-item-about"><a href="/resume/" rel="section">关于</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-overview-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="owefsad"
+      src="/uploads/avatar.svg">
+  <p class="site-author-name" itemprop="name">owefsad</p>
+  <div class="site-description" itemprop="description">分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">7</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">177</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/owefsad" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;owefsad" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1547147759@gmail.com" title="E-Mail → mailto:1547147759@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/Spring-Boot-Actuator%E4%B9%8B%E9%80%9A%E8%BF%87jolokia%E5%88%A9%E7%94%A8.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/uploads/avatar.svg">
+      <meta itemprop="name" content="owefsad">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="owefsad">
+      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Spring Boot Actuator之jolokia利用 | owefsad">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Spring Boot Actuator之jolokia利用
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2020-10-11 22:21:19" itemprop="dateCreated datePublished" datetime="2020-10-11T22:21:19+08:00">2020-10-11</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E5%AE%89%E5%85%A8%E7%A0%94%E7%A9%B6/" itemprop="url" rel="index"><span itemprop="name">安全研究</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><div class="hbe hbe-container" id="hexo-blog-encrypt" data-wpm="Oh, this is an invalid password. Check and try again, please." data-whm="OOPS, these decrypted content may changed, but you can still have a look.">
+  <script id="hbeData" type="hbeData" data-hmacdigest="262dd8b9988e63c8cad0b7fb441e4d0c105c3277af36a5276c6a53b8d232176a">6ad68ad2d5745a285608656dec1e9408fc1a0a487bebc8256b76e64a8fd91261b77c6eb734d8f2fff8c1a548c554194f323b2996b170bc3f1ee5a72ed2d224aee2a6b16c033f9c5b89f5f02b67f15f8868bf89eb60900421e0df4e6abc7efb2699991b077011696abef4abd52d2051957db4f5891eb451ecf08d85a09837316c042e253c4de5fbbb8aff965f46ce782061b8a904b7da4251369fc9dab85ac24de45f811746dda01710a004b0e3782cf2ade009d9357c2b7729c88e5b59ed21a63b3a0aae38b51bf2f0097b3a753c3bf0091eb7577b6f842941a35c0ba89cc71bc71767c87291525b0fb49d32da30742ab0f032bafca223950d75afd9ad92aef3f1aaaac10c2af6bfefabf17b68593ad4fe6f5299b1e05effd9254cdb85849e2a95e58f1e453e3a103c8c8ced081406f723861326354f6cf2351a3bdf5a7ff17637dcadfb84c46078f5831d3335185b45a392621f1e12b33554fa549ad79073e7fda559708b9140c69b40d99c4adb165474628ed7e4c6c29f213fcd22d2a348d34cfd5995dcecb3e7ea8c3cf1102778ca99ac5dd3fc5c8fd1fedd20de4473c4d445ca35859b105d951182f1cfa7a4d76cc6925730f7565f2c9d10f52203c3510c86b62c9704936e81adb34b0655e2d3ceabefe937b48907896a049532c8c74d64c3c362e929e9fdf451e674ecfb27bb2161d17217e70598e1d55ddbdb0b9605788b27476399b20345e868b49d8522a51e0489449aef30d1449b94f5053608bbe5229073fe7b49a4499e4e173470137fb9ba669cf19648d69d9e8734fb6f3847e9a019e29459b6ee81d60ddffbc3b03403bf0114104c49c8eba58dc0b437efdb6b2f8d36330568d5a6805ec38b469e71cfbfe91de6d14e77994b9a93fddc2ce2095dbe7ac6dc40733d551e0024dadd1111b6f29535f4963a80680bafb7cf6d677eed2844643fdd4bafd98b6e1a7d3e5754d388629ecc9248f8d2dc573549adf4b7bacf5df9e830b8cc478ee3081a734fd9555c805a3dccd35079f643607ae7429f05c4d4764271e2de70ce783c6d9b776459e91b90a781793ed68da2c872fb96cc5aec67344cd6804788ba2fc6d832452df2226b50db5817b85289ebed2b01d70b52e0de01ceb134ac7db5dabae3fbf0173c64ae8cd6a361fa5d1b69f08e5f1b279ffacff7a6f27211e42455f1932f667ea08e160873df9d9e9af2b2b1a6d207b825828a6e26f8d33bad721ba8f28aeb66d23285f3fa0760c6ef9f862a48a2b4ad5a14f0da2f527e8122e8c6602ffc158e4b7aa9a6f89c72846b9fae67c29e6a8b9cec998094f851853bed3f461db66c91348d18412022b4e39e431fd438ac2983eb323c646b3e73a9e9c348a9aa3ec9af47d8e8880accaa2816236ac915fc7ab90ae267cca8731282ca286ab65570d6fad08cc2d35fa9c15a63906fb8fe2d162752a0e06803bc16e174998d8e87e3d153aa2425a577e3e8683bccb892d9340a13308b461693cd2394e7bcddb903dc4c51cc770e671a50345a2fde2f892ac93ea7ec18a0b81ffcbf03bfaeda7e70c18402d52415fca875dd5a8d90161528857ab315a6972bd542ff08585ae26f20e22a6ac66729d23f081dcd01795fd209edb5d1ccc306151f6e1f57ca75a6af81d5f6740af2a1072bb55778a0604e13546057a54615073365416df7c8fd334c21f5dae05d6da72996b20df9718e013f3d11cb3e3e16fddd72d012beac92e94b03abcb08e2ab7187fae2c12a871305a535325e89de67a220d26494af2fdce0b7ae6539f50f13d81b72e1cbbf2118ee6c45180da953f22345cc246c5bc03079543242ea8b8a26536d2994d86354fdf7e417a02d2a44b83f75eb294ba3870e32f30c572248481fa14c16b3473d888bf32d36c328bb99ee04620eaf0abe581ed3bc8842d3071cb1c719637b41255d14779b3646253788f160fd0d5f1c0fcb07e809236ff64c0f740efc9b475f992031668715171ba3a1f74a4f3c449f0475e24160dbbf82db</script>
+  <div class="hbe hbe-content">
+    <div class="hbe hbe-input hbe-input-default">
+      <input class="hbe hbe-input-field hbe-input-field-default" type="password" id="hbePass">
+      <label class="hbe hbe-input-label hbe-input-label-default" for="hbePass">
+        <span class="hbe hbe-input-label-content hbe-input-label-content-default">更新完成即将开放(^-^)</span>
+      </label>
+    </div>
+  </div>
+</div>
+<script data-pjax src="/lib/hbe.js"></script><link href="/css/hbe.style.css" rel="stylesheet" type="text/css">
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/actuator/" rel="tag"># actuator</a>
+              <a href="/tags/MBeans/" rel="tag"># MBeans</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/IAST-%E4%BA%A4%E4%BA%92%E5%BC%8F%E5%AE%89%E5%85%A8%E6%B5%8B%E8%AF%95%E5%B7%A5%E5%85%B7%E5%85%B3%E9%94%AE%E6%8A%80%E6%9C%AF%E6%B5%81%E7%A8%8B.html" rel="prev" title="IAST交互式安全测试之核心流程">
+                  <i class="fa fa-angle-left"></i> IAST交互式安全测试之核心流程
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/Java%E4%BB%A3%E7%A0%81%E5%BC%80%E5%8F%91%E8%A7%84%E8%8C%83-%E9%87%8D%E6%9E%84.html" rel="next" title="【持续更新】Java代码开发规范之重构">
+                  【持续更新】Java代码开发规范之重构 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2017 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">owefsad</span>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"owefsad/blog-comments","issue_term":"pathname","theme":"preferred-color-scheme"}</script>
+<script src="/js/third-party/comments/utterances.js" defer></script>
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+  <svg class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2"/>
+    <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/>
+  </svg>
+  <svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.8 13.2A8.6 8.6 0 1 1 10.8 3.2a6.7 6.7 0 0 0 10 10z"/>
+  </svg>
+</button>
+<script class="theme-toggle-script">
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+
+    function apply(mode) {
+      root.setAttribute('data-theme', mode);
+      root.style.colorScheme = mode;
+      btn.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', mode === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+    }
+
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('site-theme', next); } catch (e) {}
+      apply(next);
+    });
+
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (e) {
+      var stored = null;
+      try { stored = localStorage.getItem('site-theme'); } catch (err) {}
+      if (!stored) apply(e.matches ? 'dark' : 'light');
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  })();
+</script>
+
+</body>
+</html>
