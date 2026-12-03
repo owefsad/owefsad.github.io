@@ -157,7 +157,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-count">95</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -168,7 +168,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">177</span>
+        <span class="site-state-item-count">180</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -205,9 +205,9 @@
     <a class="hero-btn" href="https://github.com/owefsad" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
   </div>
   <div class="hero-stats">
-    <div class="hero-stat"><strong>94</strong><span>篇文章</span></div>
+    <div class="hero-stat"><strong>95</strong><span>篇文章</span></div>
     <div class="hero-stat"><strong>7</strong><span>个分类</span></div>
-    <div class="hero-stat"><strong>177</strong><span>个标签</span></div>
+    <div class="hero-stat"><strong>180</strong><span>个标签</span></div>
     <div class="hero-stat"><strong>2018</strong><span>年开始写作</span></div>
   </div>
   <div class="hero-topics">
@@ -219,7 +219,7 @@
     <span class="feed-kicker">LATEST WRITING</span>
     <h2 class="feed-title">最新文章</h2>
   </div>
-  <a class="feed-link" href="/archives/">查看全部 94 篇 <span aria-hidden="true">→</span></a>
+  <a class="feed-link" href="/archives/">查看全部 95 篇 <span aria-hidden="true">→</span></a>
 </div>
 
     
@@ -285,6 +285,94 @@
           <!--noindex-->
             <div class="post-button">
               <a class="btn" href="/Anthropic-EDK2-CVE-2026-97631-firmware-vulnerability-explained.html#more" rel="contents">
+                阅读全文 &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/CVE-2026-124827-GeoDjango-RasterField-File-Write-RCE.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/uploads/avatar.svg">
+      <meta itemprop="name" content="owefsad">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="owefsad">
+      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | owefsad">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/CVE-2026-124827-GeoDjango-RasterField-File-Write-RCE.html" class="post-title-link" itemprop="url">CVE-2026-124827: GeoDjango RasterField 赋值导致任意文件写入与 RCE</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-03 07:58:00" itemprop="dateCreated datePublished" datetime="2026-12-03T07:58:00+08:00">2026-12-03</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/SecurityResearch/" itemprop="url" rel="index"><span itemprop="name">SecurityResearch</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <h2 id="AI速读"><a href="#AI速读" class="headerlink" title="AI速读"></a>AI速读</h2><p>2026 年 12 月 2 日，Django 发布 6.1.4 &#x2F; 6.0.11 &#x2F; 5.2.20，一次修掉 7 个安全问题，其中最严重的是 <strong>CVE-2026-124827</strong>，外界叫它 “Django4Shell”，官方标题写的是「给 <code>RasterField</code> 赋值可能导致服务器写文件」。</p>
+<p>问题出在存地图栅格数据（卫星图、高程图）的那个字段上。它有个”照单全收”的设计：你只要给它一段 JSON，说清楚”新建一个多宽的栅格、存成什么格式、文件名叫什么”，Django 就会让底层的地图库 GDAL <strong>真的在服务器上创建这个文件</strong>。而”存成什么格式”和”文件名叫什么”这两项完全由输入决定——这就等于任何人只要能把数据提交进来，就能让服务器往任意路径写文件。写进网站目录、计划任务目录或 SSH 密钥文件，接着就是执行代码。</p>
+<p>不少解读把这说成”表单校验被绕过”，其实反了：这条路上<strong>根本没有校验</strong>。这个字段在后台和表单里被当成一个普通文本框，那段 JSON 一字不改地传到模型里。所以毛病在字段本身，表单只是让它变得随手可触发。</p>
+<p>修复做了两件事：一是让这个字段默认不再出现在表单里；二是在真要动磁盘之前拦住——只允许”只在内存里生成、不写文件”这一种方式。但官方同时承认：<strong>写文件这条路堵住了，”让服务器去访问外部地址”这条路还开着</strong>，业务代码仍然要自己校验输入。</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/CVE-2026-124827-GeoDjango-RasterField-File-Write-RCE.html#more" rel="contents">
                 阅读全文 &raquo;
               </a>
             </div>
@@ -964,91 +1052,6 @@
           <!--noindex-->
             <div class="post-button">
               <a class="btn" href="/%E7%99%BD%E7%9B%92%E6%A3%80%E6%B5%8B%E5%B7%A5%E5%85%B7%E4%B9%8B%E4%BB%A3%E7%A0%81%E9%A2%84%E5%88%86%E6%9E%90.html#more" rel="contents">
-                阅读全文 &raquo;
-              </a>
-            </div>
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/%E5%A6%82%E4%BD%95%E5%8F%8D%E7%BC%96%E8%AF%91RPM%E5%8C%85.html">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/uploads/avatar.svg">
-      <meta itemprop="name" content="owefsad">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="owefsad">
-      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | owefsad">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/%E5%A6%82%E4%BD%95%E5%8F%8D%E7%BC%96%E8%AF%91RPM%E5%8C%85.html" class="post-title-link" itemprop="url">如何反编译RPM包</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2022-08-13 16:53:46" itemprop="dateCreated datePublished" datetime="2022-08-13T16:53:46+08:00">2022-08-13</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/%E5%AE%89%E5%85%A8%E7%A0%94%E7%A9%B6/" itemprop="url" rel="index"><span itemprop="name">安全研究</span></a>
-        </span>
-    </span>
-
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <p>Java WEB 应用打成 RPM 包进行安装和启动，针对这种应用，该如何进行代码审计呢？让人头大 QAQ</p>
-          <!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/%E5%A6%82%E4%BD%95%E5%8F%8D%E7%BC%96%E8%AF%91RPM%E5%8C%85.html#more" rel="contents">
                 阅读全文 &raquo;
               </a>
             </div>

@@ -160,7 +160,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">94</span>
+          <span class="site-state-item-count">95</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -171,7 +171,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">177</span>
+        <span class="site-state-item-count">180</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -265,7 +265,7 @@
 <p>通过 JSch 创建 ssh session，之后调用 channel 实现命令执行、交互式 shell、文件操作、转发等</p>
 <figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="type">String</span> <span class="title function_">case01Exec</span><span class="params">(String user, String host, <span class="type">int</span> port, String password, String filename)</span> <span class="keyword">throws</span> JSchException, IOException &#123;</span><br><span class="line">    <span class="type">JSch</span> <span class="variable">jsch</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">JSch</span>();</span><br><span class="line"></span><br><span class="line">    <span class="type">Session</span> <span class="variable">session</span> <span class="operator">=</span> jsch.getSession(user, host, <span class="number">22</span>);</span><br><span class="line"></span><br><span class="line">    session.setPassword(password);</span><br><span class="line">    session.connect();</span><br><span class="line">    <span class="type">String</span> <span class="variable">command</span> <span class="operator">=</span> <span class="string">&quot;scp -f &quot;</span> + filename;</span><br><span class="line">    <span class="type">Channel</span> <span class="variable">channel</span> <span class="operator">=</span> session.openChannel(<span class="string">&quot;exec&quot;</span>);</span><br><span class="line"></span><br><span class="line">    ((ChannelExec) channel).setCommand(command);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// get I/O streams for remote scp</span></span><br><span class="line">    <span class="type">OutputStream</span> <span class="variable">out</span> <span class="operator">=</span> channel.getOutputStream();</span><br><span class="line"></span><br><span class="line">    channel.connect();</span><br><span class="line">    <span class="keyword">return</span> <span class="string">&quot;success&quot;</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
-<p>其中，channel 类型包括：session、shell、exec、x11、<a href="mailto:&#97;&#x75;&#116;&#104;&#45;&#x61;&#103;&#x65;&#x6e;&#x74;&#64;&#111;&#112;&#x65;&#x6e;&#x73;&#115;&#104;&#x2e;&#x63;&#x6f;&#109;">auth-agent@openssh.com</a>、direct-tcpip、forwarded-tcpip、sftp、subsystem，分别对应 jsch 不同的 channel 实现类。</p>
+<p>其中，channel 类型包括：session、shell、exec、x11、<a href="mailto:&#97;&#x75;&#116;&#104;&#45;&#97;&#x67;&#x65;&#110;&#116;&#64;&#x6f;&#112;&#101;&#x6e;&#115;&#115;&#x68;&#46;&#x63;&#x6f;&#109;">auth-agent@openssh.com</a>、direct-tcpip、forwarded-tcpip、sftp、subsystem，分别对应 jsch 不同的 channel 实现类。</p>
 <p><strong>note:</strong> Spring-JSch靶场 将在 <a target="_blank" rel="noopener" href="https://github.com/VulScanSpace">https://github.com/VulScanSpace</a> 开源</p>
 <h3 id="SAST与IAST如何检测？"><a href="#SAST与IAST如何检测？" class="headerlink" title="SAST与IAST如何检测？"></a>SAST与IAST如何检测？</h3><p>漏洞触发方法为 <code>com.jcraft.jsch.ChannelExec.setCommand(java.lang.String)</code>，因此，设置 ChannelExec 类的 setCommand 方法为 sink 点即可实现漏洞检测。</p>
 <p>通过 CodeQL 的 <code>CWE-078/ExecTainted.ql</code> 规则可实现检测，CodeQL 的规则详情如下：</p>
