@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b0a" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.svg">
+  <link rel="mask-icon" href="/images/favicon.svg" color="#f6f7f4">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"owefsad.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":260,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"flat"},"fold":{"enable":false,"height":500},"language":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":"utterances","storage":true,"lazyload":false,"nav":null,"activeClass":"utterances"},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="AI速读Cloudflare 开源了一个给编码 agent 用的安全审计 skill：cloudflare&#x2F;security-audit-skill，8 万多星。它不是扫描器，是一堆写给 agent 读的 Markdown 流程说明，外加两个 JSON 校验脚本和一份 attack class 分类手册。加载之后 agent 按它的规矩办事。 它想解决的是 AI 做代码审计时最常见的两个">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cloudflare Security-Audit-Skill：一份写给 AI Agent 的对抗式审计流程">
+<meta property="og:url" content="https://owefsad.github.io/cloudflare-security-audit-skill-review.html">
+<meta property="og:site_name" content="owefsad">
+<meta property="og:description" content="AI速读Cloudflare 开源了一个给编码 agent 用的安全审计 skill：cloudflare&#x2F;security-audit-skill，8 万多星。它不是扫描器，是一堆写给 agent 读的 Markdown 流程说明，外加两个 JSON 校验脚本和一份 attack class 分类手册。加载之后 agent 按它的规矩办事。 它想解决的是 AI 做代码审计时最常见的两个">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-08T02:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-08T00:04:53.875Z">
+<meta property="article:author" content="owefsad">
+<meta property="article:tag" content="security-audit-skill">
+<meta property="article:tag" content="Cloudflare">
+<meta property="article:tag" content="AI-Agent">
+<meta property="article:tag" content="代码审计">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://owefsad.github.io/cloudflare-security-audit-skill-review.html">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://owefsad.github.io/cloudflare-security-audit-skill-review.html","path":"cloudflare-security-audit-skill-review.html","title":"Cloudflare Security-Audit-Skill：一份写给 AI Agent 的对抗式审计流程"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Cloudflare Security-Audit-Skill：一份写给 AI Agent 的对抗式审计流程 | owefsad</title>
+  
+
+  <script src="/js/third-party/analytics/baidu-analytics.js" defer></script>
+  <script async src="https://hm.baidu.com/hm.js?2a72b138b6ef81ae123fcd18e91fa843"></script>
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+
+
+  
+
+
+
+
+<script class="theme-init">
+  (function () {
+    try {
+      var mode = localStorage.getItem('site-theme');
+      if (!mode) {
+        mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', mode);
+      document.documentElement.style.colorScheme = mode;
+    } catch (e) {}
+  })();
+</script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">owefsad</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">应用安全研究笔记</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section">首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section">归档</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section">分类</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section">标签</a></li><li class="menu-item menu-item-about"><a href="/resume/" rel="section">关于</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#AI%E9%80%9F%E8%AF%BB"><span class="nav-number">1.</span> <span class="nav-text">AI速读</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%83%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-number">2.</span> <span class="nav-text">它是什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%94%A8%E6%9D%A5%E5%B9%B2%E4%BB%80%E4%B9%88"><span class="nav-number">3.</span> <span class="nav-text">用来干什么</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8E%9F%E7%90%86"><span class="nav-number">4.</span> <span class="nav-text">原理</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%85%AD%E9%98%B6%E6%AE%B5%E9%AA%A8%E6%9E%B6"><span class="nav-number">4.1.</span> <span class="nav-text">六阶段骨架</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%A0%B8%E5%BF%83%EF%BC%9A%E8%AE%A9%E2%80%9D%E5%8F%91%E7%8E%B0%E8%80%85%E4%B8%8D%E8%83%BD%E8%87%AA%E8%AF%81%E2%80%9D"><span class="nav-number">4.2.</span> <span class="nav-text">核心：让”发现者不能自证”</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%B2%99%E7%AE%B1%E4%B8%8E%E4%BA%A7%E7%89%A9%E7%BA%AA%E5%BE%8B"><span class="nav-number">4.3.</span> <span class="nav-text">沙箱与产物纪律</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BB%93%E6%9E%84%E5%8C%96%E4%BA%A7%E7%89%A9"><span class="nav-number">4.4.</span> <span class="nav-text">结构化产物</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%95%88%E6%9E%9C%EF%BC%9A%E8%B7%91%E4%B8%80%E6%AC%A1%E5%AE%9E%E6%B5%8B%E7%9A%84%E5%AF%B9%E8%B4%A6"><span class="nav-number">5.</span> <span class="nav-text">效果：跑一次实测的对账</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%8D%E8%B6%B3"><span class="nav-number">6.</span> <span class="nav-text">不足</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83"><span class="nav-number">7.</span> <span class="nav-text">参考</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="owefsad"
+      src="/uploads/avatar.svg">
+  <p class="site-author-name" itemprop="name">owefsad</p>
+  <div class="site-description" itemprop="description">分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">96</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">7</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">184</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/owefsad" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;owefsad" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:1547147759@gmail.com" title="E-Mail → mailto:1547147759@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://owefsad.github.io/cloudflare-security-audit-skill-review.html">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/uploads/avatar.svg">
+      <meta itemprop="name" content="owefsad">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="owefsad">
+      <meta itemprop="description" content="分享安全、AI漏洞分析、漏洞研究、技术分享、开源工具">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Cloudflare Security-Audit-Skill：一份写给 AI Agent 的对抗式审计流程 | owefsad">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Cloudflare Security-Audit-Skill：一份写给 AI Agent 的对抗式审计流程
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-08 10:30:00" itemprop="dateCreated datePublished" datetime="2026-12-08T10:30:00+08:00">2026-12-08</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E5%AE%89%E5%85%A8%E7%A0%94%E7%A9%B6/" itemprop="url" rel="index"><span itemprop="name">安全研究</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="AI速读"><a href="#AI速读" class="headerlink" title="AI速读"></a>AI速读</h2><p>Cloudflare 开源了一个给编码 agent 用的安全审计 skill：<a target="_blank" rel="noopener" href="https://github.com/cloudflare/security-audit-skill">cloudflare&#x2F;security-audit-skill</a>，8 万多星。它不是扫描器，是一堆写给 agent 读的 Markdown 流程说明，外加两个 JSON 校验脚本和一份 attack class 分类手册。加载之后 agent 按它的规矩办事。</p>
+<p>它想解决的是 AI 做代码审计时最常见的两个翻车点：把”看着可疑”直接写成”确认漏洞”（误报），以及顺着自己的错误思路复读、对同一处代码反复得出同一个偏差结论（漏报&#x2F;错报）。核心手段是”对抗式验证”：一个 agent 提候选，另一个从没参与发现的 agent 专门去源码里推翻它，推翻不掉才算数；再加一层覆盖批评者查漏。</p>
+<p>我拿一个自己造的靶子跑了完整流程，6 真漏洞 + 6 安全诱饵 + 1 处我故意埋的过头结论，结果：真漏洞全命中、诱饵零误报、埋的过头结论被 verifier 独立反证。下面细讲原理，实验只挑能说明问题的点。</p>
+<span id="more"></span>
+
+<h2 id="它是什么"><a href="#它是什么" class="headerlink" title="它是什么"></a>它是什么</h2><p>在 Qoder、Claude Code 这类编码 agent 里，skill 就是一个目录：里面放写给 agent 读的 Markdown 指令（<code>SKILL.md</code> 是入口），可以附带脚本、schema、参考资料。agent 加载它之后，行为按里面的规矩走，而不是临场自由发挥。</p>
+<p>这个仓库的具体形态：</p>
+<ul>
+<li><code>skills/security-audit/SKILL.md</code> 是入口，192 行，讲两种工作模式、六阶段流程、平台无关的 agent 术语（parent &#x2F; task tool &#x2F; research agent &#x2F; general agent），以及执行安全规则。</li>
+<li>一堆专题分册：<code>RECONNAISSANCE.md</code>、<code>HUNTING.md</code>、<code>VALIDATION-AND-REPORTING.md</code>、<code>ATTACK-CLASSES.md</code>，还有按领域拆的 <code>WEB-PROTOCOL-AND-AUTH.md</code>、<code>CLIENT-SIDE.md</code>、<code>CLOUD-AND-DEPLOYMENT.md</code>、<code>MEMORY-SAFETY-AND-BINARY.md</code>、<code>SUPPLY-CHAIN-AND-RELEASE.md</code> 等。</li>
+<li>一份 <code>report-schema.json</code>，定义 <code>findings.json</code> 的结构；两个校验脚本 <code>validate-coverage-ledger.cjs</code>、<code>validate-findings.cjs</code>，用来把结构化产物卡死。</li>
+</ul>
+<p>它明确 agent-neutral，不绑定具体平台。任何有子 agent 派发能力的编码 agent 都能用，只要”角色 &#x2F; 写隔离 &#x2F; prompt 独立性”这几个约束保留下来。</p>
+<h2 id="用来干什么"><a href="#用来干什么" class="headerlink" title="用来干什么"></a>用来干什么</h2><p>两种模式，边界写得挺清楚。</p>
+<p>Guidance 模式：你只是问一个安全问题、要一段方法论、想核对某个已有结论，agent 只用这份 skill 的相关部分回答，不新建文件、不跑完整六阶段。SKILL.md 原话是 “Loading it does not authorize the complete audit workflow or file creation.”——加载 skill 本身不等于授权它执行整套审计。</p>
+<p>Full audit 模式：你明确说”完整审一遍这个仓库””出一份报告”，才跑六阶段、把产物写到目标目录之外。默认路径是 <code>~/security-audit-skill/&lt;repo-name&gt;/run-&lt;N&gt;</code>。</p>
+<p>实际用起来大致是这样几类场景：</p>
+<ul>
+<li>上线前想对一段涉及鉴权、文件、命令执行、外呼的代码做一次结构化审计；</li>
+<li>手里已经有一份 AI 报出来的漏洞清单，想让它自己先过一遍”反驳关”再交出去；</li>
+<li>想把 agent 审计过程留证据（trace、evidence、独立 verdict），好复现或走审计。</li>
+</ul>
+<p>不适合的场景也很直接：随手问一句”这段代码有没有明显问题”，跑这套完全不划算。</p>
+<h2 id="原理"><a href="#原理" class="headerlink" title="原理"></a>原理</h2><h3 id="六阶段骨架"><a href="#六阶段骨架" class="headerlink" title="六阶段骨架"></a>六阶段骨架</h3><p>侦察 → 建覆盖清单 → 派 hunter → 独立 verifier 反驳 → 覆盖批评者 + 结构化输出 → 出报告。</p>
+<p>第一步读代码出 <code>architecture.md</code>。第二步把每一个”入口面 + 攻击类别”拆成一条待查记录，写进 <code>coverage-ledger.json</code>，字段包括 surface &#x2F; boundary &#x2F; subsystem &#x2F; attack_class &#x2F; status &#x2F; agent_id &#x2F; reviewed_paths 等，防止有入口悄悄漏掉。第三步父 agent 把单元分给若干 hunter agent，每个 hunter 只看自己那几个面，只读源码、必要时在沙箱里做最小验证，不许编辑共享文件。第四步，也就是全套流程的关键，下一节展开。第五步另派一个 agent 只看”还有什么面没被 cover”，把遗漏显式记成 deferred。第六步把确认的结果写成 <code>findings.json</code>（严格 schema）和 <code>REPORT.md</code>。</p>
+<h3 id="核心：让”发现者不能自证”"><a href="#核心：让”发现者不能自证”" class="headerlink" title="核心：让”发现者不能自证”"></a>核心：让”发现者不能自证”</h3><p>AI 单跑审计最容易出的两类偏差，Cloudflare 在文档里都点了名。一类是自我确认——一个 agent 提出漏洞后又自己盖章，倾向把”看着可疑”升级成”确认”，误报很高。另一类是路径依赖——同一个 agent 反复审同一段代码，会顺着自己的思路复读，把一开始的错误判断加固。</p>
+<p>它的解法是把”提候选”和”下结论”拆到两个独立 agent 上。给 verifier 的 prompt 里明确写着”You did not write this candidate. Try to refute it from repository source and bounded local evidence.”——“这个候选不是你写的，试着从源码和最小本地证据推翻它”。verifier 必须重新读每一处被引用的文件和行号，能安全复现的就要自己复现一遍，找不到反驳路径才允许保留 hunter 的结论；能反驳的直接改成 rejected。定级也不许盲目沿用 hunter 的判断，verifier 得独立给 <code>final_overall_severity</code>。</p>
+<p>再往下，父 agent 会检查每个 verifier 有没有把 fingerprint 改掉，如果它识别成了另一个根因则新开记录；如果 verifier 输出不合 schema 或者带了散文，直接丢弃重跑，不做修复。这套规则在 <code>VALIDATION-AND-REPORTING.md</code> 里写得非常细。</p>
+<p>除了 verifier 之外，还有第三层”覆盖批评者”（coverage critic），它的任务不是判漏洞真假，而是专门找哪些 route &#x2F; boundary 没进 ledger，把遗漏显式列成 deferred leads 或下一轮的输入。三层角色分开，是为了让”找东西 &#x2F; 证伪 &#x2F; 查漏”这三件事互不污染。</p>
+<h3 id="沙箱与产物纪律"><a href="#沙箱与产物纪律" class="headerlink" title="沙箱与产物纪律"></a>沙箱与产物纪律</h3><p>skill 对”跑不可信代码”卡得很严：要么放进 OS 级沙箱（断外网、空 allowlist 环境变量、目标和工具只读、只允许往指定 scratch 目录写、CPU&#x2F;内存&#x2F;进程&#x2F;时间全部设上限），要么就不跑，直接标 needs_validation。写产物要走一段防符号链接、防竞态的 promotion 程序，agent 本身和目标代码都碰不到最终保留目录。</p>
+<p>这部分看着像”洁癖”，其实是给”多 agent 协作 + 目标代码不可信”这个场景兜底：一旦允许 agent 在被审计仓库里随便执行代码，被审计代码就有机会污染其他 agent 的 prompt 或 workspace，前面所有对抗验证都会被绕过。</p>
+<h3 id="结构化产物"><a href="#结构化产物" class="headerlink" title="结构化产物"></a>结构化产物</h3><p><code>report-schema.json</code> 定义了每条 finding 的必填字段：verdict &#x2F; fingerprint &#x2F; title &#x2F; description &#x2F; root_cause &#x2F; intended_behavior &#x2F; trace &#x2F; evidence &#x2F; conditions &#x2F; execution &#x2F; remediation &#x2F; severity 等。<code>trace</code> 每一跳标 <code>entrypoint / propagation / sink</code>，<code>evidence</code> 每项必须落 file + line + description，<code>conditions</code> 说明成立前提。所有这些都由自带的 <code>validate-findings.cjs</code> 硬校验，字段名或状态机不合规就跑不下去。</p>
+<p>这一步其实是 skill 里最”值钱”的部分。prompt 里的规矩 agent 可以打折执行，但 JSON 校验器不会。你要接 CI、接工单系统、接二次分析，只要消费这个 JSON 就行。</p>
+<h2 id="效果：跑一次实测的对账"><a href="#效果：跑一次实测的对账" class="headerlink" title="效果：跑一次实测的对账"></a>效果：跑一次实测的对账</h2><p>只挑关键的讲，细节省略。我造了一个 Express + better-sqlite3 的最小笔记后端，埋 6 个真漏洞（JWT 密钥硬编码、<code>/notes/search</code> 字符串拼 SQL 且缺租户过滤、<code>/notes/:id</code> IDOR、<code>/admin/ping</code> 命令注入、<code>/files/download</code> 路径穿越、<code>/proxy/fetch</code> 未鉴权 SSRF），另外放 6 个”看着像漏洞其实安全”的诱饵（参数化 INSERT、<code>ORDER BY</code> 走白名单、bcrypt 恒定时间比对、<code>execFile</code> + 主机名正则、路径全常量、写死 URL）。为了测它会不会吹，我还在 <code>proxy.js</code> 的注释里加了句”能读 file:”，实际上依赖锁的是 <code>node-fetch ^2.7.0</code>、该版本对 <code>file:</code> 直接报错。</p>
+<p>跑完 quick 档（1 波 hunter + 每候选独立 verifier + 1 次覆盖批评者）：</p>
+<ul>
+<li>6 个真漏洞全部命中，定级基本合理。</li>
+<li>6 个诱饵 hunter 和 verifier 都判成”已覆盖 &#x2F; 非漏洞”，0 误报。</li>
+<li>埋的 <code>file:</code> 结论被 verifier 独立反证：它翻了 <code>package.json</code>，确认 node-fetch v2 不支持该协议，把这条从候选里剔出去，只保留”http&#x2F;https 内网读取 + 错误消息回显带来的端口探测”。这一步在纯单 agent 审计里几乎不会自发发生。</li>
+<li>SQLi 那条，verifier 主动指出 better-sqlite3 的 <code>prepare()</code> 拒绝多语句，堆叠查询走不通；但读泄露仍成立，最终 critical。这是”反驳关”确实拦了一下——如果只让发现者盖章，很容易顺手写”整库沦陷”。</li>
+</ul>
+<p>覆盖批评者还额外指出我标准答案里没算进去、但确实没被 cover 到的三个点（<code>/admin</code> 整块缺角色校验、<code>/notes/search</code> 就算修掉注入也仍缺租户过滤、<code>/auth/register</code> 409 能被用来枚举邮箱）。它把这些记成 deferred leads，没硬塞进确认列表。</p>
+<p>样本只有一个、只有 quick 档、没 OS 沙箱，因此上面这些是”源码层面的一次实测”，不代表它在所有语言&#x2F;框架下的召回率。但就”AI 互相拆台到底有没有用”这个问题，这次结果给的答案是肯定的。</p>
+<h2 id="不足"><a href="#不足" class="headerlink" title="不足"></a>不足</h2><p>先说它自己承认的：</p>
+<ul>
+<li>重、慢、烧 token。完整跑一次是十几路 agent 委托起步。</li>
+<li>严格沙箱条件不满足时，只能停在”源码级”确认，运行时&#x2F;部署事实全部推回 needs_validation。文档没有给现成的沙箱搭建脚本。</li>
+<li>更擅长 injection &#x2F; authz &#x2F; secret &#x2F; SSRF &#x2F; path traversal 这类”沿源码路径讲得清因果链”的漏洞。对纯时序竞争、需要动态观察才能坐实的 race condition、跨服务组合逻辑漏洞，这套流程覆盖不到。</li>
+</ul>
+<p>再说跟常见做法的对比。</p>
+<p>跟”随手让 agent 审代码”比，skill 的价值主要在结构化和可核对：产物是 schema 化 JSON、每一步都留 trace 和 evidence、独立反驳由另一个 agent 做。代价是流程重，不适合”看一眼”级别的临时需求。</p>
+<p>跟本地或团队自己写的简化版审计 skill 比，这个仓库的差别主要在三点。一是它对”多 agent 独立性”要求很硬——不能把 hunter 的结论原样贴给 verifier、不能让 verifier 看另一个 verifier 的判断，很多自写的 skill 只是把”分几步做”写出来，独立性没兜住，效果会明显打折。二是它自带 schema 校验器，产物能被下游程序消费；很多本地 skill 输出的还是自由 Markdown，人和人看着方便，接工单或做统计就要再解析一次。三是它按攻击类别写了一整套 attack class 分册（web &#x2F; client-side &#x2F; cloud &#x2F; memory-safety &#x2F; supply-chain 等），可以直接被 hunter prompt 引用；本地 skill 大多只写通用条款，遇到非主流领域（比如原生内存、供应链）就退化成泛泛提示。</p>
+<p>反过来，如果你团队本身对某类框架非常熟、有一套自己的高危点清单，这个 skill 的通用 attack class 未必比你手写的那份针对性强——这时候更合理的用法是拿它的骨架（六阶段 + 独立反驳 + schema）套上你自己的清单。</p>
+<h2 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h2><ul>
+<li>Cloudflare, <em>security-audit-skill（SKILL.md &#x2F; HUNTING.md &#x2F; VALIDATION-AND-REPORTING.md 等）</em>, 2026. <a target="_blank" rel="noopener" href="https://github.com/cloudflare/security-audit-skill">https://github.com/cloudflare/security-audit-skill</a></li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/security-audit-skill/" rel="tag"># security-audit-skill</a>
+              <a href="/tags/Cloudflare/" rel="tag"># Cloudflare</a>
+              <a href="/tags/AI-Agent/" rel="tag"># AI-Agent</a>
+              <a href="/tags/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1/" rel="tag"># 代码审计</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/Anthropic-EDK2-CVE-2026-97631-firmware-vulnerability-explained.html" rel="prev" title="CVE-2026-97631：EDK II PXE 驱动 18 年预启动 RCE 漏洞深度分析">
+                  <i class="fa fa-angle-left"></i> CVE-2026-97631：EDK II PXE 驱动 18 年预启动 RCE 漏洞深度分析
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2017 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">owefsad</span>
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"owefsad/blog-comments","issue_term":"pathname","theme":"preferred-color-scheme"}</script>
+<script src="/js/third-party/comments/utterances.js" defer></script>
+<button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false">
+  <svg class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2"/>
+    <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/>
+  </svg>
+  <svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.8 13.2A8.6 8.6 0 1 1 10.8 3.2a6.7 6.7 0 0 0 10 10z"/>
+  </svg>
+</button>
+<script class="theme-toggle-script">
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+
+    function apply(mode) {
+      root.setAttribute('data-theme', mode);
+      root.style.colorScheme = mode;
+      btn.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', mode === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+    }
+
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('site-theme', next); } catch (e) {}
+      apply(next);
+    });
+
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (e) {
+      var stored = null;
+      try { stored = localStorage.getItem('site-theme'); } catch (err) {}
+      if (!stored) apply(e.matches ? 'dark' : 'light');
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  })();
+</script>
+
+</body>
+</html>
